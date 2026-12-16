@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>峡谷大作战 · MOBA</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#0a1410;color:#fff;overflow:hidden;touch-action:none;user-select:none}
+#cv{position:fixed;inset:0}
+#topbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;gap:14px;padding:10px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000;z-index:3;pointer-events:none}
+#topbar .b{color:#4da3ff}#topbar .r{color:#ff5a5a}
+#feed{position:fixed;top:44px;left:0;right:0;text-align:center;font-size:15px;font-weight:700;color:#ffd60a;text-shadow:0 1px 4px #000;z-index:3;pointer-events:none;min-height:20px}
+#joy{position:fixed;left:26px;bottom:34px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.25);z-index:4}
+#stick{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+.btn{position:fixed;border-radius:50%;border:2px solid rgba(255,255,255,.4);color:#fff;font-weight:800;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;overflow:hidden}
+.btn small{font-size:10px;font-weight:600}
+.btn .cd{position:absolute;left:0;bottom:0;width:100%;background:rgba(0,0,0,.55);pointer-events:none}
+#atk{right:26px;bottom:30px;width:92px;height:92px;font-size:30px;background:rgba(230,0,18,.55)}
+#sk1{right:132px;bottom:96px;width:66px;height:66px;font-size:24px;background:rgba(30,110,255,.55)}
+#sk2{right:44px;bottom:140px;width:66px;height:66px;font-size:24px;background:rgba(0,180,120,.55)}
+#ult{right:140px;bottom:24px;width:72px;height:72px;font-size:26px;background:rgba(255,170,0,.6)}
+#overlay{position:fixed;inset:0;background:rgba(4,10,8,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:9;text-align:center;padding:24px}
+#overlay h1{font-size:38px;letter-spacing:3px}
+#overlay h1 span{color:#e60012}
+#overlay p{color:#cfd8d3;line-height:1.8;font-size:15px;max-width:360px}
+#overlay button{background:#e60012;color:#fff;border:0;border-radius:999px;padding:15px 48px;font-size:19px;font-weight:800;cursor:pointer}
+#respawn{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;font-weight:800;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="topbar"><span class="b">🔵 <span id="kb">0</span></span><span id="clock">00:00</span><span class="r"><span id="kr">0</span> 🔴</span><span>💰<span id="gold">300</span></span><span>Lv.<span id="lv">1</span></span></div>
+<div id="feed"></div>
+<div id="joy"><div id="stick"></div></div>
+<div class="btn" id="atk">⚔️<small>普攻</small><div class="cd"></div></div>
+<div class="btn" id="sk1">🌀<small>旋风斩</small><div class="cd"></div></div>
+<div class="btn" id="sk2">🛡️<small>护盾</small><div class="cd"></div></div>
+<div class="btn" id="ult">⚡<small>大招</small><div class="cd"></div></div>
+<div id="respawn"></div>
+<div id="overlay">
+  <h1>峡谷<span>大作战</span></h1>
+  <p>1v1 MOBA：你是蓝方英雄，带兵线推塔，摧毁红方水晶获胜！<br>
+  左摇杆移动，⚔️普攻自动锁定，🌀旋风斩打一片，🛡️护盾保命，⚡大招斩杀残血。<br>
+  补兵升级变强，别单人冲塔——塔打人很疼。</p>
+  <button id="startBtn">进入峡谷</button>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,DPR;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+
+const WORLD={w:820,h:1700};
+const BLUE=0,RED=1;
+let units=[],projs=[],parts=[],floats=[],playing=false,t0=0,elapsed=0,waveT=4,kills=[0,0],camY=0,shake=0;
+const feedEl=document.getElementById('feed');
+let feedTimer=null;
+function feed(s){feedEl.textContent=s;clearTimeout(feedTimer);feedTimer=setTimeout(()=>feedEl.textContent='',2600)}
+
+function hero(team,x,y,face,name){
+  return {kind:'hero',team,x,y,r:26,face,name,lv:1,xp:0,gold:300,
+    maxhp:720,hp:720,atk:62,speed:235,range:150,atkCd:0,atkRate:.62,
+    cds:{sk1:0,sk2:0,ult:0},shield:0,dead:0,respawn:0,dir:team?1:-1,ai:team===RED,kills:0,deaths:0};
+}
+let player,enemy;
+function tower(team,x,y){return{kind:'tower',team,x,y,r:34,maxhp:1500,hp:1500,atk:150,range:215,atkCd:0,atkRate:1.05,face:'🗼'}}
+function crystal(team,x,y){return{kind:'crystal',team,x,y,r:44,maxhp:2200,hp:2200,atk:170,range:225,atkCd:0,atkRate:1,face:'💎'}}
+function minion(team,x,y,ranged){
+  return{kind:'minion',team,x,y,r:ranged?15:17,maxhp:ranged?300:460,hp:ranged?300:460,
+    atk:ranged?34:26,speed:92,range:ranged?170:52,atkCd:Math.random()*.5,atkRate:1,face:ranged?'🏹':'🗡️',ranged};
+}
+function setup(){
+  units=[];projs=[];parts=[];floats=[];kills=[0,0];elapsed=0;waveT=3;
+  player=hero(BLUE,410,1480,'🦸','你');
+  enemy=hero(RED,410,220,'🦹','敌方英雄');
+  units.push(player,enemy,
+    tower(BLUE,410,1120),tower(BLUE,410,760),
+    tower(RED,410,940),tower(RED,410,580),
+    crystal(BLUE,410,1580),crystal(RED,410,120));
+}
+function spawnWave(){
+  for(const team of[BLUE,RED]){
+    const y=team===BLUE?1520:180,dir=team===BLUE?-1:1;
+    for(let i=0;i<4;i++)units.push(minion(team,368+(i%2)*84,y+dir*Math.floor(i/2)*46,false));
+    for(let i=0;i<2;i++)units.push(minion(team,386+i*48,y+dir*104,true));
+  }
+  feed('⚔️ 兵线出发！');
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function enemiesOf(u){return units.filter(v=>v.team!==u.team&&v.hp>0&&!v.dead)}
+function nearest(u,list,maxD){let best=null,bd=maxD;for(const v of list){const d=dist(u,v)-v.r;if(d<bd){bd=d;best=v}}return best}
+function damage(src,tgt,amount){
+  if(tgt.hp<=0||tgt.dead)return;
+  if(tgt.shield>0){const absorbed=Math.min(tgt.shield,amount);tgt.shield-=absorbed;amount-=absorbed}
+  tgt.hp-=amount;
+  floats.push({x:tgt.x+(Math.random()*30-15),y:tgt.y-tgt.r-8,txt:Math.round(amount),color:src===player?'#ffd60a':'#fff',t:0});
+  burst(tgt.x,tgt.y,src.team===BLUE?'#4da3ff':'#ff5a5a',5);
+  if(tgt.hp<=0)kill(src,tgt);
+}
+function burst(x,y,color,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,t:0,color,r:2+Math.random()*3})}
+function gainXp(h,amount){
+  h.xp+=amount;
+  const need=90+h.lv*70;
+  if(h.xp>=need&&h.lv<15){h.xp-=need;h.lv++;h.maxhp+=95;h.hp=Math.min(h.maxhp,h.hp+180);h.atk+=9;
+    burst(h.x,h.y,'#ffd60a',26);if(h===player)feed('⬆️ 升级！Lv.'+h.lv)}
+}
+function kill(src,tgt){
+  burst(tgt.x,tgt.y,'#ffd60a',22);
+  if(tgt.kind==='hero'){
+    tgt.dead=1;tgt.deaths++;tgt.respawn=4+tgt.lv*1.2;
+    if(src&&src.kind==='hero'){src.kills++;kills[src.team]++;src.gold+=300;gainXp(src,120)}
+    feed(src===player?'🎉 你击杀了敌方英雄！':tgt===player?'💀 你被击杀了！':'敌方英雄阵亡');
+    if(navigator.vibrate)navigator.vibrate(tgt===player?160:60);
+  }else if(tgt.kind==='minion'){
+    if(src&&src.kind==='hero'){src.gold+=42;gainXp(src,34)}
+    units=units.filter(u=>u!==tgt);
+  }else if(tgt.kind==='tower'){
+    feed(tgt.team===RED?'🏆 红方防御塔被摧毁！':'⚠️ 我方防御塔被摧毁！');
+    shake=10;units=units.filter(u=>u!==tgt);
+    if(src&&src.kind==='hero'){src.gold+=250;gainXp(src,100)}
+  }else if(tgt.kind==='crystal'){
+    end(tgt.team===RED);
+  }
+}
+function shoot(src,tgt,dmg,speed,color,size){
+  projs.push({x:src.x,y:src.y-10,tgt,src,dmg,speed:speed||520,color,size:size||5});
+}
+function basicAttack(h){
+  if(h.atkCd>0||h.dead)return false;
+  const tgt=nearest(h,enemiesOf(h),h.range);
+  if(!tgt)return false;
+  h.atkCd=h.atkRate;h.dir=tgt.x>=h.x?1:-1;
+  shoot(h,tgt,h.atk,640,h.team===BLUE?'#7cc0ff':'#ff8a8a',6);
+  return true;
+}
+function skill1(h){ // 旋风斩
+  if(h.cds.sk1>0||h.dead)return;
+  h.cds.sk1=6;burst(h.x,h.y,'#7cc0ff',30);shake=Math.max(shake,4);
+  for(const v of enemiesOf(h))if(dist(h,v)<165+v.r)damage(h,v,h.atk*1.7+40);
+  if(h===player&&navigator.vibrate)navigator.vibrate(40);
+}
+function skill2(h){ // 护盾+加速
+  if(h.cds.sk2>0||h.dead)return;
+  h.cds.sk2=11;h.shield=180+h.lv*26;h.boost=2.2;burst(h.x,h.y,'#3ddc97',18);
+}
+function ult(h){ // 天降正义
+  if(h.cds.ult>0||h.dead)return;
+  const foes=enemiesOf(h).filter(v=>v.kind==='hero'||v.kind==='minion');
+  const tgt=nearest(h,foes,330);
+  if(!tgt){if(h===player)feed('⚡ 大招范围内没有敌人');return}
+  h.cds.ult=26;shake=12;
+  parts.push({x:tgt.x,y:tgt.y-260,vx:0,vy:900,t:0,color:'#ffd60a',r:9,bolt:1});
+  setTimeout(()=>{if(playing)damage(h,tgt,h.atk*3.4+160+(tgt.maxhp-tgt.hp)*.12)},180);
+  feed(h===player?'⚡ 天降正义！':'⚠️ 敌方释放大招！');
+}
+// 输入
+const joy={x:0,y:0,active:false,id:null};
+const joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
+function joyMove(e){
+  const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),max=44;
+  if(d>max){dx*=max/d;dy*=max/d}
+  stick.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+  joy.x=dx/max;joy.y=dy/max;
+}
+joyEl.addEventListener('pointerdown',e=>{joy.active=true;joy.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);joyMove(e)});
+joyEl.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.id)joyMove(e)});
+const joyEnd=()=>{joy.active=false;joy.x=joy.y=0;stick.style.transform='translate(-50%,-50%)'};
+joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+  if(e.key==='j'||e.key==='J')basicAttack(player);
+  if(e.key==='k'||e.key==='K')skill1(player);
+  if(e.key==='l'||e.key==='L')skill2(player);
+  if(e.key==='u'||e.key==='U')ult(player);});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bindBtn(id,fn){const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();if(playing)fn(player)});}
+bindBtn('atk',basicAttack);bindBtn('sk1',skill1);bindBtn('sk2',skill2);bindBtn('ult',ult);
+
+function moveUnit(u,dx,dy,dt){
+  const d=Math.hypot(dx,dy);if(d<.01)return;
+  const sp=u.speed*(u.boost>0?1.45:1);
+  u.x=Math.max(u.r,Math.min(WORLD.w-u.r,u.x+dx/d*sp*dt*Math.min(1,d)));
+  u.y=Math.max(u.r,Math.min(WORLD.h-u.r,u.y+dy/d*sp*dt*Math.min(1,d)));
+  if(Math.abs(dx)>.1)u.dir=dx>0?1:-1;
+}
+function aiHero(h,dt){
+  if(h.dead)return;
+  const foes=enemiesOf(h);
+  const myMinions=units.filter(u=>u.team===h.team&&u.kind==='minion');
+  const dangerTower=nearest(h,foes.filter(v=>v.kind==='tower'||v.kind==='crystal'),250);
+  const lowHp=h.hp<h.maxhp*.32;
+  let tx,ty;
+  if(lowHp){tx=410;ty=150} // 回泉水
+  else{
+    // 跟着最靠前的自家小兵推进
+    const front=myMinions.sort((a,b)=>b.y-a.y)[0];
+    if(front){tx=front.x;ty=front.y-70}
+    else{tx=410;ty=Math.max(300,h.y-160)}
+    if(dangerTower&&!myMinions.some(m=>dist(m,dangerTower)<240)){ty=dangerTower.y-270;tx=410}
+  }
+  const foeHero=player.dead?null:player;
+  const dHero=foeHero?dist(h,foeHero):9999;
+  if(!lowHp&&dHero<300){
+    if(dHero>h.range*.85)moveUnit(h,foeHero.x-h.x,foeHero.y-h.y,dt);
+    basicAttack(h);
+    if(dHero<150)skill1(h);
+    if(h.hp<h.maxhp*.55)skill2(h);
+    if(foeHero.hp<foeHero.maxhp*.35)ult(h);
+  }else{
+    if(Math.hypot(tx-h.x,ty-h.y)>26)moveUnit(h,tx-h.x,ty-h.y,dt);
+    basicAttack(h);
+    const nearMinions=foes.filter(v=>v.kind==='minion'&&dist(h,v)<150);
+    if(nearMinions.length>=3)skill1(h);
+  }
+  if(h.y<210)h.hp=Math.min(h.maxhp,h.hp+h.maxhp*.14*dt); // 泉水回复
+}
+function update(dt){
+  elapsed+=dt;waveT-=dt;
+  if(waveT<=0){spawnWave();waveT=20}
+  // 玩家移动
+  if(!player.dead){
+    let dx=joy.x,dy=joy.y;
+    if(keys['a'])dx-=1;if(keys['d'])dx+=1;if(keys['w'])dy-=1;if(keys['s'])dy+=1;
+    moveUnit(player,dx,dy,dt);
+    if(player.y>WORLD.h-210)player.hp=Math.min(player.maxhp,player.hp+player.maxhp*.14*dt);
+  }
+  aiHero(enemy,dt);
+  for(const u of units){
+    if(u.atkCd>0)u.atkCd-=dt;
+    if(u.boost>0)u.boost-=dt;
+    if(u.kind==='hero'){
+      for(const k in u.cds)if(u.cds[k]>0)u.cds[k]-=dt;
+      if(u.dead){u.respawn-=dt;
+        if(u.respawn<=0){u.dead=0;u.hp=u.maxhp;u.shield=0;
+          u.x=410;u.y=u.team===BLUE?1480:220;burst(u.x,u.y,'#fff',20);
+          if(u===player)feed('✨ 你复活了！')}}
+      // 被动经验金币
+      u.gold+=2.2*dt;gainXp(u,2.6*dt);
+    }
+    if(u.kind==='minion'){
+      const foes=enemiesOf(u);
+      const tgt=nearest(u,foes,320)||nearest(u,foes,9999);
+      if(tgt){
+        if(dist(u,tgt)-tgt.r>u.range)moveUnit(u,tgt.x-u.x,tgt.y-u.y,dt);
+        else if(u.atkCd<=0){u.atkCd=u.atkRate;
+          if(u.ranged)shoot(u,tgt,u.atk,460,u.team===BLUE?'#9fd0ff':'#ffb09f',4);
+          else damage(u,tgt,u.atk)}
+      }
+    }
+    if(u.kind==='tower'||u.kind==='crystal'){
+      // 优先打小兵，其次英雄（无兵线时）
+      const foes=enemiesOf(u).filter(v=>dist(u,v)-v.r<u.range);
+      const tgt=foes.find(v=>v.kind==='minion')||foes[0];
+      if(tgt&&u.atkCd<=0){u.atkCd=u.atkRate;shoot(u,tgt,u.atk,560,u.team===BLUE?'#4da3ff':'#ff5a5a',8)}
+    }
+  }
+  // 弹道
+  projs=projs.filter(p=>{
+    if(!p.tgt||p.tgt.hp<=0||p.tgt.dead)return false;
+    const dx=p.tgt.x-p.x,dy=(p.tgt.y-8)-p.y,d=Math.hypot(dx,dy);
+    if(d<26){damage(p.src,p.tgt,p.dmg);return false}
+    p.x+=dx/d*p.speed*dt;p.y+=dy/d*p.speed*dt;return true;
+  });
+  parts=parts.filter(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.t<.55});
+  floats=floats.filter(f=>{f.t+=dt;f.y-=46*dt;return f.t<.8});
+  // 相机跟随玩家
+  const targetY=Math.max(0,Math.min(WORLD.h-H,player.y-H*.58));
+  camY+=(targetY-camY)*Math.min(1,dt*5);
+  if(shake>0)shake=Math.max(0,shake-dt*26);
+  hud();
+}
+function hud(){
+  document.getElementById('kb').textContent=kills[BLUE];
+  document.getElementById('kr').textContent=kills[RED];
+  document.getElementById('gold').textContent=Math.floor(player.gold);
+  document.getElementById('lv').textContent=player.lv;
+  const m=String(Math.floor(elapsed/60)).padStart(2,'0'),s=String(Math.floor(elapsed%60)).padStart(2,'0');
+  document.getElementById('clock').textContent=m+':'+s;
+  const setCd=(id,cd,max)=>{document.querySelector('#'+id+' .cd').style.height=(cd>0?cd/max*100:0)+'%'};
+  setCd('atk',player.atkCd,player.atkRate);setCd('sk1',player.cds.sk1,6);
+  setCd('sk2',player.cds.sk2,11);setCd('ult',player.cds.ult,26);
+  const rs=document.getElementById('respawn');
+  if(player.dead){rs.style.display='flex';rs.textContent='💀 复活倒计时 '+Math.ceil(player.respawn)+' 秒'}
+  else rs.style.display='none';
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // 草地
+  ctx.fillStyle='#173d26';ctx.fillRect(0,-20,W,H+40);
+  ctx.fillStyle='#1d4a2f';
+  for(let i=0;i<26;i++){const gx=(i*173)%WORLD.w,gy=((i*331)%WORLD.h)-camY;
+    if(gy>-60&&gy<H+60){ctx.beginPath();ctx.arc(gx*(W/WORLD.w),gy,44,0,7);ctx.fill()}}
+  const sx=W/WORLD.w; // 横向缩放适配屏幕
+  const X=x=>x*sx,Y=y=>y-camY;
+  // 河道
+  ctx.fillStyle='#1c4d6e';ctx.fillRect(0,Y(800),W,100);
+  // 兵线道路
+  ctx.fillStyle='#8a7a5c';ctx.fillRect(X(318),Y(0),X(504)-X(318),WORLD.h);
+  ctx.fillStyle='#97866a';ctx.fillRect(X(338),Y(0),X(484)-X(338),WORLD.h);
+  // 基地
+  ctx.fillStyle='rgba(255,60,60,.20)';ctx.fillRect(0,Y(0),W,240);
+  ctx.fillStyle='rgba(60,120,255,.20)';ctx.fillRect(0,Y(WORLD.h-240),W,240);
+  // 草丛
+  ctx.font='34px serif';ctx.textAlign='center';
+  for(const[gx,gy]of[[150,620],[660,620],[150,1080],[660,1080],[150,850],[660,850]])
+    ctx.fillText('🌿🌿',X(gx),Y(gy));
+  // 单位（按 y 排序）
+  const sorted=[...units].sort((a,b)=>a.y-b.y);
+  for(const u of sorted){
+    if(u.dead)continue;
+    const x=X(u.x),y=Y(u.y);if(y<-90||y>H+90)continue;
+    // 影子+底座
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+u.r*.75,u.r*.95,u.r*.36,0,0,7);ctx.fill();
+    ctx.fillStyle=u.team===BLUE?'#1e6eff':'#e60012';
+    ctx.beginPath();ctx.arc(x,y,u.r,0,7);ctx.fill();
+    ctx.strokeStyle=u.shield>0?'#3ddc97':'rgba(255,255,255,.75)';ctx.lineWidth=u.shield>0?4:2;ctx.stroke();
+    ctx.font=(u.kind==='hero'?34:u.kind==='minion'?20:38)+'px serif';
+    ctx.textBaseline='middle';ctx.fillText(u.face,x,y+1);
+    // 血条
+    const bw=u.kind==='hero'?62:u.kind==='minion'?36:76,bh=6;
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-bw/2,y-u.r-16,bw,bh);
+    ctx.fillStyle=u.team===BLUE?'#35d07f':'#ff5a5a';
+    ctx.fillRect(x-bw/2,y-u.r-16,bw*Math.max(0,u.hp/u.maxhp),bh);
+    if(u.kind==='hero'){
+      ctx.font='bold 12px sans-serif';ctx.fillStyle='#fff';
+      ctx.fillText((u===player?'你':'敌方')+' Lv.'+u.lv,x,y-u.r-26);
+    }
+  }
+  for(const p of projs){ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.size,0,7);ctx.fill()}
+  for(const p of parts){ctx.globalAlpha=1-p.t/.55;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.r,0,7);ctx.fill();ctx.globalAlpha=1}
+  ctx.font='bold 16px sans-serif';
+  for(const f of floats){ctx.globalAlpha=1-f.t/.8;ctx.fillStyle=f.color;ctx.fillText(f.txt,X(f.x),Y(f.y));ctx.globalAlpha=1}
+  ctx.restore();
+}
+let last=0;
+function loop(now){
+  if(!playing)return;
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  update(dt);draw();
+  if(playing)requestAnimationFrame(loop);
+}
+function end(win){
+  if(!playing)return;playing=false;
+  const ov=document.getElementById('overlay');
+  ov.innerHTML='<h1>'+(win?'🏆 胜利！':'💀 失败')+'</h1><p>'+
+    (win?'红方水晶被摧毁，你就是峡谷之王！':'我方水晶被摧毁……再来一局雪耻！')+
+    '<br>战绩：击杀 '+player.kills+' · 阵亡 '+player.deaths+' · 等级 Lv.'+player.lv+
+    ' · 用时 '+document.getElementById('clock').textContent+'</p>'+
+    '<button onclick="start()">再来一局</button>';
+  ov.style.display='flex';
+}
+function start(){
+  setup();playing=true;last=performance.now();
+  document.getElementById('overlay').style.display='none';
+  camY=Math.max(0,Math.min(WORLD.h-H,player.y-H*.58));
+  feed('欢迎来到峡谷！带兵线推塔！');
+  requestAnimationFrame(loop);
+}
+document.getElementById('startBtn').addEventListener('click',start);
+setup();camY=Math.max(0,WORLD.h-H);draw();
+</script>
+</body>
+</html>
