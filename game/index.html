@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>接单大作战 · 设计之前</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#111;color:#fff;overflow:hidden;touch-action:none;user-select:none}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-size:15px}
+  header b{font-size:17px;letter-spacing:1px}
+  header .red{color:#e60012}
+  #hud{display:flex;gap:16px;font-variant-numeric:tabular-nums}
+  #hud span b{color:#ffd60a}
+  #stage{flex:1;position:relative;background:linear-gradient(#1a1a2e,#111);overflow:hidden}
+  .item{position:absolute;font-size:38px;line-height:1;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+  .item .tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:#ccc}
+  #basket{position:absolute;bottom:18px;font-size:56px;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+  .pop{position:absolute;font-weight:700;transform:translate(-50%,-50%);pointer-events:none;animation:rise .8s ease-out forwards}
+  @keyframes rise{to{transform:translate(-50%,-160%);opacity:0}}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.72);text-align:center;padding:24px;z-index:5}
+  #overlay h1{font-size:34px;letter-spacing:2px}
+  #overlay p{color:#ccc;line-height:1.7;font-size:15px;max-width:340px}
+  #overlay .score{font-size:44px;color:#ffd60a;font-weight:800}
+  button{background:#e60012;color:#fff;border:0;border-radius:999px;padding:14px 42px;font-size:18px;font-weight:700;cursor:pointer}
+  button:active{transform:scale(.96)}
+  footer{padding:10px;text-align:center;color:#666;font-size:12px}
+  footer a{color:#999}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <b>接单大作战 <span class="red">·</span> 设计之前</b>
+    <div id="hud"><span>💰 <b id="money">0</b></span><span>⏱ <b id="time">60</b></span><span>❤️ <b id="life">3</b></span></div>
+  </header>
+  <div id="stage">
+    <div id="basket">🧺</div>
+    <div id="overlay">
+      <h1>接单大作战</h1>
+      <p>左右滑动接住掉下来的订单赚钱：<br>🎨 Logo 单 +799　🏪 包月单 +999<br>👑 品牌全案 +12800（稀有！）<br>💣 改稿地狱扣一条命，漏接订单也扣命</p>
+      <button id="start">开始接单</button>
+    </div>
+  </div>
+  <footer>范成亮 · 济南平面设计师 · <a href="/">回作品集</a></footer>
+</div>
+<script>
+const stage=document.getElementById('stage'),basket=document.getElementById('basket'),
+overlay=document.getElementById('overlay'),moneyEl=document.getElementById('money'),
+timeEl=document.getElementById('time'),lifeEl=document.getElementById('life');
+const TYPES=[
+ {icon:'🎨',tag:'Logo单',val:799,w:46},
+ {icon:'🏪',tag:'包月单',val:999,w:26},
+ {icon:'📦',tag:'包装单',val:1599,w:14},
+ {icon:'👑',tag:'品牌全案',val:12800,w:4},
+ {icon:'💣',tag:'改稿地狱',val:-1,w:10},
+];
+let playing=false,money=0,life=3,timeLeft=60,bx=innerWidth/2,items=[],spawnT=0,last=0,raf;
+function pick(){let r=Math.random()*100;for(const t of TYPES){if((r-=t.w)<0)return t}return TYPES[0]}
+function spawn(){
+  const t=pick(),el=document.createElement('div');
+  el.className='item';el.innerHTML=t.icon+'<span class="tag">'+t.tag+'</span>';
+  const x=36+Math.random()*(stage.clientWidth-72);
+  el.style.left=x+'px';el.style.top='-40px';stage.appendChild(el);
+  items.push({el,x,y:-40,vy:150+Math.random()*140+(60-timeLeft)*3.2,t});
+}
+function pop(x,y,txt,color){
+  const el=document.createElement('div');el.className='pop';el.textContent=txt;
+  el.style.left=x+'px';el.style.top=y+'px';el.style.color=color;el.style.fontSize='20px';
+  stage.appendChild(el);setTimeout(()=>el.remove(),820);
+}
+function hud(){moneyEl.textContent=money;timeEl.textContent=Math.ceil(timeLeft);lifeEl.textContent=life}
+function end(){
+  playing=false;cancelAnimationFrame(raf);
+  items.forEach(i=>i.el.remove());items=[];
+  const title=money>=20000?'👑 接单王者！':money>=8000?'🔥 生意兴隆！':money>=3000?'💪 小有收获':'😅 继续加油';
+  overlay.innerHTML='<h1>'+title+'</h1><div class="score">¥'+money.toLocaleString()+'</div>'+
+   '<p>60 秒接单战绩。真接单找我：Logo 799 起，包月 599/月起。</p>'+
+   '<button onclick="start()">再来一局</button>';
+  overlay.style.display='flex';
+}
+function start(){
+  money=0;life=3;timeLeft=60;spawnT=0;items.forEach(i=>i.el.remove());items=[];
+  overlay.style.display='none';playing=true;last=performance.now();hud();
+  raf=requestAnimationFrame(loop);
+}
+function loop(now){
+  if(!playing)return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;hud();return end()}
+  spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.32,.85-(60-timeLeft)*.008)}
+  const H=stage.clientHeight,by=H-18-30;
+  items=items.filter(i=>{
+    i.y+=i.vy*dt;i.el.style.top=i.y+'px';
+    if(i.y>by-24&&i.y<by+26&&Math.abs(i.x-bx)<58){
+      if(i.t.val<0){life--;pop(i.x,by-50,'💥 改稿地狱 -1命','#ff453a');if(navigator.vibrate)navigator.vibrate(120)}
+      else{money+=i.t.val;pop(i.x,by-50,'+¥'+i.t.val.toLocaleString(),'#ffd60a')}
+      i.el.remove();hud();
+      if(life<=0)end();
+      return false;
+    }
+    if(i.y>H+40){
+      if(i.t.val>0){life--;pop(i.x,H-70,'漏单了 -1命','#ff453a');hud();if(life<=0)end()}
+      i.el.remove();return false;
+    }
+    return true;
+  });
+  basket.style.left=bx+'px';hud();
+  if(playing)raf=requestAnimationFrame(loop);
+}
+function move(e){
+  const x=e.touches?e.touches[0].clientX:e.clientX;
+  bx=Math.max(34,Math.min(stage.clientWidth-34,x));
+  basket.style.left=bx+'px';
+}
+stage.addEventListener('touchmove',e=>{e.preventDefault();move(e)},{passive:false});
+stage.addEventListener('mousemove',move);
+document.getElementById('start').addEventListener('click',start);
+basket.style.left=bx+'px';hud();
+</script>
+</body>
+</html>
