@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计师导航 · 设计之前</title>
+<meta name="description" content="设计师常用网站导航：素材、字体、配色、图标、AI 工具、灵感、接单平台、在线工具。">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#111;--paper:#fff;--accent:#e60012;--muted:#6b7280;--line:#e5e7eb;--soft:#f7f7f8}
+body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--paper)}
+header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:10}
+.bar{max-width:1120px;margin:auto;display:flex;align-items:center;gap:18px;padding:14px 20px}
+.logo{font-size:20px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.logo span{color:var(--accent)}
+.logo small{display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:2px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
+.search input{flex:1;border:0;outline:0;background:none;font-size:15px}
+nav.cats{max-width:1120px;margin:auto;display:flex;gap:8px;overflow-x:auto;padding:0 20px 12px;scrollbar-width:none}
+nav.cats::-webkit-scrollbar{display:none}
+nav.cats a{white-space:nowrap;text-decoration:none;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-size:14px}
+nav.cats a:hover{border-color:var(--ink)}
+main{max-width:1120px;margin:auto;padding:8px 20px 40px}
+.hero{padding:34px 0 8px}
+.hero h1{font-size:clamp(30px,6vw,52px);line-height:1.15;font-weight:900}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{color:var(--muted);margin-top:10px;font-size:15px}
+section{margin-top:38px;scroll-margin-top:130px}
+section h2{font-size:21px;font-weight:900;display:flex;align-items:center;gap:10px}
+section h2::before{content:"";width:5px;height:22px;background:var(--accent);border-radius:3px}
+section .sub{color:var(--muted);font-size:13px;margin:6px 0 16px 15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:16px;padding:18px;transition:.18s;background:#fff}
+.card:hover{border-color:var(--ink);transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.card .top{display:flex;align-items:center;gap:11px;margin-bottom:9px}
+.fav{width:38px;height:38px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.card b{font-size:16px}
+.card .host{font-size:12px;color:var(--muted)}
+.card p{font-size:13.5px;color:#444;line-height:1.6}
+.tag{display:inline-block;margin-top:11px;font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.tag.hot{background:#ffe9eb;color:var(--accent);font-weight:700}
+.empty{display:none;text-align:center;color:var(--muted);padding:60px 0;font-size:15px}
+footer{border-top:1px solid var(--line);padding:26px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+footer a{color:var(--ink)}
+@media(max-width:640px){.bar{gap:12px}.logo small{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">设计师导航<span>·</span>设计之前<small>DESIGN BEFORE, THINK FIRST</small></div>
+    <label class="search">🔍<input id="q" type="search" placeholder="搜网站、用途，比如：字体 / 抠图 / 配色"></label>
+  </div>
+  <nav class="cats" id="cats"></nav>
+</header>
+<main>
+  <div class="hero">
+    <h1>设计之前，<em>先想清楚。</em></h1>
+    <p>11 年平面设计师自用收藏：素材、字体、配色、图标、AI、灵感、接单，一页找齐。</p>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="empty">没搜到，换个关键词试试。</div>
+</main>
+<footer>
+  设计之前 · 范成亮（济南）— Logo 799 起 / 品牌全案 / 商家包月<br>
+  <a href="/">作品集</a> · <a href="/game/">接单大作战</a> · <a href="/moba/">峡谷大作战</a>
+</footer>
+<script>
+const DATA=[
+ {cat:"🖼️ 素材图库",sub:"免费可商用优先，商用前看清授权",items:[
+  ["Unsplash","unsplash.com","https://unsplash.com","高质量免费照片，商用友好","📷","免费"],
+  ["Pexels","pexels.com","https://www.pexels.com","免费照片和视频，中文搜索可用","🎞️","免费"],
+  ["Pixabay","pixabay.com","https://pixabay.com","图片、插画、矢量一站式","🌄","免费"],
+  ["Freepik","freepik.com","https://www.freepik.com","矢量素材海量，注意标注署名要求","✏️","常用"],
+  ["花瓣网","huaban.com","https://huaban.com","国内灵感采集，建画板整理参考","🌸","常用"],
+  ["站酷","zcool.com.cn","https://www.zcool.com.cn","国内设计师社区，素材与作品","🦄","国内"],
+ ]},
+ {cat:"🔤 字体",sub:"商用字体先查授权，别给客户埋雷",items:[
+  ["字由","hellofont.cn","https://www.hellofont.cn","字体管理+授权查询，设计师必备","🅰️","推荐"],
+  ["Google Fonts","fonts.google.com","https://fonts.google.com","开源字体库，思源系列都在这","🔠","免费"],
+  ["猫啃网","maoken.com","https://www.maoken.com","免费可商用中文字体汇总","🐱","免费"],
+  ["字体天下","fonts.net.cn","https://www.fonts.net.cn","中英文字体下载与预览","📚",""],
+  ["WhatTheFont","myfonts.com","https://www.myfonts.com/pages/whatthefont","上传图片识别英文字体","🔎","工具"],
+ ]},
+ {cat:"🎨 配色",sub:"配色没灵感时来抄作业",items:[
+  ["Coolors","coolors.co","https://coolors.co","空格一键生成配色方案","🌈","推荐"],
+  ["Adobe Color","color.adobe.com","https://color.adobe.com","色轮配色+从图片提取色板","🎡",""],
+  ["中国色","zhongguose.com","http://zhongguose.com","传统中国色，带 CMYK 值","🏮","国内"],
+  ["Color Hunt","colorhunt.co","https://colorhunt.co","每日热门四色搭配","🍬",""],
+  ["渐变色","uigradients.com","https://uigradients.com","现成渐变色代码复制","🌅",""],
+ ]},
+ {cat:"🧩 图标与矢量",sub:"图标统一风格，比自己画快十倍",items:[
+  ["iconfont","iconfont.cn","https://www.iconfont.cn","阿里图标库，国内最全","🎯","推荐"],
+  ["Iconify","icon-sets.iconify.design","https://icon-sets.iconify.design","20 万+ 开源图标聚合","🧺","免费"],
+  ["Flaticon","flaticon.com","https://www.flaticon.com","扁平图标，注意署名","🪁",""],
+  ["unDraw","undraw.co","https://undraw.co","免费插画，可改主色","🖌️","免费"],
+  ["SVG Repo","svgrepo.com","https://www.svgrepo.com","免费 SVG 矢量下载","📐","免费"],
+ ]},
+ {cat:"🤖 AI 工具",sub:"AI 打辅助，判断还得靠人",items:[
+  ["即梦","jimeng.jianying.com","https://jimeng.jianying.com","字节 AI 生图生视频，中文友好","✨","国内"],
+  ["豆包","doubao.com","https://www.doubao.com","生图、改图、写文案","🫘","国内"],
+  ["通义万相","tongyi.aliyun.com","https://tongyi.aliyun.com/wanxiang","阿里 AI 绘画","☁️","国内"],
+  ["remove.bg","remove.bg","https://www.remove.bg","一键抠图，边缘干净","✂️","工具"],
+  ["Canva 可画","canva.cn","https://www.canva.cn","在线设计，海报模板多","🖼️",""],
+  ["稿定设计","gaoding.com","https://www.gaoding.com","国内在线设计，电商图好用","📱","国内"],
+ ]},
+ {cat:"💡 灵感参考",sub:"刷参考图要带着问题刷",items:[
+  ["Behance","behance.net","https://www.behance.net","全球设计作品，品牌案例多","🅱️","推荐"],
+  ["Dribbble","dribbble.com","https://dribbble.com","UI 与视觉小图灵感","🏀",""],
+  ["Pinterest","pinterest.com","https://www.pinterest.com","图片灵感瀑布流","📌",""],
+  ["Logo 历史","logodesignlove.com","https://www.logodesignlove.com","标志设计案例与拆解","❤️","Logo"],
+  ["标志情报局","logonews.cn","https://www.logonews.cn","全球品牌 Logo 更新动态","📰","Logo"],
+ ]},
+ {cat:"💰 接单平台",sub:"平台是渠道，报价和交付才是本事",items:[
+  ["小红书","xiaohongshu.com","https://www.xiaohongshu.com","内容获客主阵地，设计之前在这","📕","主阵地"],
+  ["猪八戒","zbj.com","https://www.zbj.com","老牌外包平台，单量大","🐷",""],
+  ["一品威客","epwk.com","https://www.epwk.com","威客接单平台","💼",""],
+  ["闲鱼","goofish.com","https://www.goofish.com","卖资料、接小单","🐟",""],
+  ["Fiverr","fiverr.com","https://www.fiverr.com","海外接单，练英语顺便赚美元","🌍","海外"],
+  ["Upwork","upwork.com","https://www.upwork.com","海外自由职业平台","🚀","海外"],
+ ]},
+ {cat:"🛠️ 在线工具",sub:"不用装软件，浏览器里搞定",items:[
+  ["Photopea","photopea.com","https://www.photopea.com","在线版 PS，能开 PSD","🖥️","推荐"],
+  ["TinyPNG","tinypng.com","https://tinypng.com","图片压缩，体积砍大半","🐼","工具"],
+  ["iLovePDF","ilovepdf.com","https://www.ilovepdf.com","PDF 合并拆分转换","📄","工具"],
+  ["商标查询","sbj.cnipa.gov.cn","https://sbj.cnipa.gov.cn","国家知识产权局商标检索","⚖️","必查"],
+  ["企查查","qcc.com","https://www.qcc.com","查客户公司底细","🔍",""],
+  ["草料二维码","cli.im","https://cli.im","二维码生成与美化","🔳","工具"],
+ ]},
+];
+const list=document.getElementById('list'),cats=document.getElementById('cats');
+DATA.forEach((g,i)=>{
+  const a=document.createElement('a');a.href='#c'+i;a.textContent=g.cat;cats.appendChild(a);
+  const sec=document.createElement('section');sec.id='c'+i;
+  sec.innerHTML='<h2>'+g.cat+'</h2><div class="sub">'+g.sub+'</div>';
+  const grid=document.createElement('div');grid.className='grid';
+  g.items.forEach(([name,host,url,desc,icon,tag])=>{
+    const c=document.createElement('a');c.className='card';c.href=url;c.target='_blank';c.rel='noopener';
+    c.dataset.k=(name+host+desc+g.cat).toLowerCase();
+    c.innerHTML='<div class="top"><div class="fav">'+icon+'</div><div><b>'+name+'</b><div class="host">'+host+'</div></div></div><p>'+desc+'</p>'+
+      (tag?'<span class="tag'+(['推荐','主阵地','必查'].includes(tag)?' hot':'')+'">'+tag+'</span>':'');
+    grid.appendChild(c);
+  });
+  sec.appendChild(grid);list.appendChild(sec);
+});
+const q=document.getElementById('q'),empty=document.getElementById('empty');
+q.addEventListener('input',()=>{
+  const kw=q.value.trim().toLowerCase();let any=false;
+  document.querySelectorAll('section').forEach(sec=>{
+    let vis=false;
+    sec.querySelectorAll('.card').forEach(c=>{
+      const show=!kw||c.dataset.k.includes(kw);
+      c.style.display=show?'':'none';if(show)vis=true;
+    });
+    sec.style.display=vis?'':'none';if(vis)any=true;
+  });
+  empty.style.display=any?'none':'block';
+});
+</script>
+</body>
+</html>
