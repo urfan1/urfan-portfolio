@@ -58,7 +58,7 @@ footer a{color:var(--ink)}
 <div class="crumbs" id="crumbs"></div>
 <div class="meta" id="meta"></div>
 <div class="list" id="list"></div>
-<div class="panel" id="admin">
+<div class="panel" id="admin" hidden>
 <h3>📥 添加资源（站长工具）</h3>
 <p>在夸克 App 里点「分享」→「复制链接」，把整段分享文字粘贴到下面，点添加就会出现在当前文件夹里（存在本机浏览器）。攒一批后点「导出清单」发给我，我同步到正式站，所有人都能看到。</p>
 <textarea id="paste" placeholder="例如：我用夸克网盘给你分享了「PS笔刷合集」，点击链接… 链接：https://pan.quark.cn/s/xxxx 提取码：abcd"></textarea>
@@ -424,10 +424,11 @@ const baked=node.children||[];
 const local=localItems.filter(i=>i.folder===pathStr).map(i=>({name:i.name,type:'file',url:i.url,code:i.code,size:i.size||'',local:true}));
 return [...baked.filter(c=>c.type==='folder'),...baked.filter(c=>c.type!=='folder'),...local];
 }
-function allFiles(node,pathStr,out){
+function allItems(node,pathStr,out){
 for(const c of node.children||[]){
-if(c.type==='folder')allFiles(c,pathStr?pathStr+'/'+c.name:c.name,out);
-else out.push({...c,folder:pathStr});
+const here=pathStr?pathStr+'/'+c.name:c.name;
+if(c.type==='folder'){out.push({...c,folder:pathStr,fullPath:here});allItems(c,here,out)}
+else if(!c.name.startsWith('（'))out.push({...c,folder:pathStr});
 }
 return out;
 }
@@ -444,13 +445,15 @@ if(/\.(exe|dmg|apk|ipa)$/.test(n))return'💾';
 return'📄';
 }
 function rowHtml(item,showFolder){
+const note=(item.children||[]).find(c=>c.name.startsWith('（'));
+const realCount=(item.children||[]).filter(c=>!c.name.startsWith('（')).length+localItems.filter(i=>i.folder===(path.concat(item.name).join('/'))).length;
 const sub=item.type==='folder'
-? ((item.children||[]).length+localItems.filter(i=>i.folder===(path.concat(item.name).join('/'))).length)+' 项'
+? (realCount?realCount+' 项':(note?note.name.replace(/^（|）$/g,''):'未展开'))+(showFolder&&item.folder?' · '+item.folder:'')
 : [showFolder&&item.folder?item.folder:'',item.size||'',item.code?'提取码 '+item.code:''].filter(Boolean).join(' · ')||'夸克网盘';
 const right=item.type==='folder'?'<span class="arrow">›</span>'
 :(item.code?'<button class="dl code" data-code="'+item.code+'">复制提取码</button>':'')
 +(item.url?'<a class="dl" href="'+item.url+'" target="_blank" rel="noopener">⬇ 下载</a>':'');
-return '<div class="row '+(item.type==='folder'?'folder':'')+'" data-name="'+item.name.replace(/"/g,'&quot;')+'" data-type="'+item.type+'">'
+return '<div class="row '+(item.type==='folder'?'folder':'')+'" data-name="'+item.name.replace(/"/g,'&quot;')+'" data-type="'+item.type+'"'+(item.fullPath?' data-fullpath="'+item.fullPath.replace(/"/g,'&quot;')+'"':'')+'>'
 +'<div class="icon">'+iconOf(item)+'</div><div class="info"><b>'+item.name+'</b><small>'+sub+'</small></div>'+right+'</div>';
 }
 function render(){
@@ -464,18 +467,19 @@ crumbsEl.innerHTML=kw?'🔍 搜索「'+qEl.value.trim()+'」':crumbs;
 let items,showFolder=false;
 if(kw){
 showFolder=true;
-const baked=allFiles(TREE,'',[]);
+const baked=allItems(TREE,'',[]);
 const local=localItems.map(i=>({name:i.name,type:'file',url:i.url,code:i.code,folder:i.folder}));
 items=[...baked,...local].filter(i=>i.name.toLowerCase().includes(kw));
 metaEl.textContent='找到 '+items.length+' 个资源';
 }else{
 items=itemsOf(currentFolder(),path.join('/'));
-metaEl.textContent='共 '+items.length+' 项 · 点击文件夹进入，下载跳转夸克网盘';
+metaEl.textContent='共 '+items.length+' 项 · 点击文件夹进入，带下载按钮的直达夸克';
 }
 listEl.innerHTML=items.length?items.map(i=>rowHtml(i,showFolder)).join('')
-:'<div class="empty">📭 这个文件夹还是空的<br>把夸克分享链接发给 Muse，或用下方工具添加</div>';
+:'<div class="empty">📭 这个文件夹还是空的<br>把夸克分享链接发给 Muse 添加</div>';
 listEl.querySelectorAll('.row.folder').forEach(r=>r.addEventListener('click',()=>{
-path.push(r.dataset.name);render();scrollTo(0,0);
+if(r.dataset.fullpath){path=r.dataset.fullpath.split('/');qEl.value=''}else path.push(r.dataset.name);
+render();scrollTo(0,0);
 }));
 listEl.querySelectorAll('[data-code]').forEach(b=>b.addEventListener('click',async e=>{
 e.stopPropagation();
@@ -515,6 +519,7 @@ if(confirm('清空本机添加的 '+localItems.length+' 个资源？正式站数
 localItems=[];localStorage.removeItem(LS_KEY);render();toast('已清空');
 }
 });
+if(new URLSearchParams(location.search).has('admin'))document.getElementById('admin').hidden=false;
 render();
 </script>
 </body>
