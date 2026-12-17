@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>资源库 · 设计之前</title>
+<meta name="description" content="范成亮的设计资源库：素材、字体、教程、工具，点开文件夹查看，下载跳转夸克网盘。">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#111;--accent:#e60012;--muted:#6b7280;--line:#e5e7eb;--soft:#f7f7f8;--blue:#1e6eff}
+body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:#fff}
+header{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:10}
+.bar{max-width:980px;margin:auto;display:flex;align-items:center;gap:16px;padding:14px 20px}
+.logo{font-size:20px;font-weight:900;white-space:nowrap}.logo span{color:var(--accent)}
+.logo small{display:block;font-size:11px;color:var(--muted);font-weight:500;letter-spacing:2px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
+.search input{flex:1;border:0;outline:0;background:none;font-size:15px;min-width:0}
+main{max-width:980px;margin:auto;padding:22px 20px 50px}
+.crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14.5px;margin-bottom:6px}
+.crumbs a{color:var(--blue);text-decoration:none;cursor:pointer}
+.crumbs.sep{color:var(--muted)}
+.crumbs.cur{font-weight:700}
+.meta{color:var(--muted);font-size:13px;margin-bottom:18px}
+.list{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid var(--line);background:#fff}
+.row:last-child{border-bottom:0}
+.row.folder{cursor:pointer}.row.folder:hover{background:var(--soft)}
+.icon{font-size:30px;flex:none;width:42px;text-align:center}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{color:var(--muted);font-size:12.5px}
+.dl{flex:none;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:9px 20px;border-radius:999px}
+.dl:hover{background:#1559d6}
+.dl.code{background:var(--soft);color:var(--ink);border:1px solid var(--line);cursor:pointer}
+.arrow{color:var(--muted);font-size:18px;flex:none}
+.empty{text-align:center;color:var(--muted);padding:56px 20px;line-height:1.9}
+.panel{margin-top:34px;border:1px dashed #c9ccd1;border-radius:16px;padding:20px}
+.panel h3{font-size:16px;margin-bottom:8px}
+.panel p{color:var(--muted);font-size:13.5px;line-height:1.7;margin-bottom:12px}
+.panel textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;font-family:inherit;resize:vertical}
+.panel.ops{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.panel button{border:0;border-radius:999px;padding:11px 24px;font-size:14.5px;font-weight:700;cursor:pointer}
+.panel.primary{background:var(--accent);color:#fff}
+.panel.ghost{background:var(--soft);border:1px solid var(--line)}
+footer{border-top:1px solid var(--line);padding:24px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+footer a{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#111;color:#fff;padding:11px 22px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
+.toast.show{opacity:1}
+@media(max-width:640px){.logo small{display:none}.dl{padding:8px 15px}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="logo">资源库<span>·</span>设计之前<small>QUARK PAN RESOURCES</small></div>
+<label class="search">🔍<input id="q" type="search" placeholder="搜索资源名称"></label>
+</div></header>
+<main>
+<div class="crumbs" id="crumbs"></div>
+<div class="meta" id="meta"></div>
+<div class="list" id="list"></div>
+<div class="panel" id="admin">
+<h3>📥 添加资源（站长工具）</h3>
+<p>在夸克 App 里点「分享」→「复制链接」，把整段分享文字粘贴到下面，点添加就会出现在当前文件夹里（存在本机浏览器）。攒一批后点「导出清单」发给我，我同步到正式站，所有人都能看到。</p>
+<textarea id="paste" placeholder="例如：我用夸克网盘给你分享了「PS笔刷合集」，点击链接… 链接：https://pan.quark.cn/s/xxxx 提取码：abcd"></textarea>
+<div class="ops">
+<button class="primary" id="addBtn">添加到当前文件夹</button>
+<button class="ghost" id="exportBtn">导出清单</button>
+<button class="ghost" id="clearBtn">清空本机添加</button>
+</div>
+</div>
+</main>
+<footer>设计之前 · 范成亮（济南）— Logo 799 起<br><a href="/">作品集</a> · <a href="/nav/">设计师导航</a> · <a href="/game/">接单大作战</a></footer>
+<div class="toast" id="toast"></div>
+<script>
+// 正式资源数据：把夸克分享链接发给 Muse 后同步到这里
+const TREE={name:"全部资源",type:"folder",children:[
+{name:"🎨 设计素材",type:"folder",children:[]},
+{name:"🔤 字体包",type:"folder",children:[]},
+{name:"🎓 教程课程",type:"folder",children:[]},
+{name:"🛠️ 软件工具",type:"folder",children:[]},
+{name:"📚 电子书",type:"folder",children:[]},
+{name:"📦 其他资源",type:"folder",children:[]},
+]};
+const LS_KEY="pan-local-items-v1";
+let localItems=[];try{localItems=JSON.parse(localStorage.getItem(LS_KEY)||"[]")}catch(e){}
+let path=[]; // 文件夹名路径
+const listEl=document.getElementById('list'),crumbsEl=document.getElementById('crumbs'),
+metaEl=document.getElementById('meta'),qEl=document.getElementById('q'),toastEl=document.getElementById('toast');
+function toast(s){toastEl.textContent=s;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),2200)}
+function currentFolder(){
+let node=TREE;
+for(const name of path){const next=node.children.find(c=>c.type==='folder'&&c.name===name);if(!next)break;node=next}
+return node;
+}
+function itemsOf(node,pathStr){
+const baked=node.children||[];
+const local=localItems.filter(i=>i.folder===pathStr).map(i=>({name:i.name,type:'file',url:i.url,code:i.code,size:i.size||'',local:true}));
+return [...baked.filter(c=>c.type==='folder'),...baked.filter(c=>c.type!=='folder'),...local];
+}
+function allFiles(node,pathStr,out){
+for(const c of node.children||[]){
+if(c.type==='folder')allFiles(c,pathStr?pathStr+'/'+c.name:c.name,out);
+else out.push({...c,folder:pathStr});
+}
+return out;
+}
+function iconOf(item){
+if(item.type==='folder')return'📁';
+const n=item.name.toLowerCase();
+if(/\.(zip|rar|7z)$/.test(n))return'🗜️';
+if(/\.(psd|ai|sketch|fig)$/.test(n))return'🎨';
+if(/\.(ttf|otf|woff2?)$/.test(n))return'🔤';
+if(/\.(mp4|mov|mkv)$/.test(n))return'🎬';
+if(/\.(pdf|epub|mobi)$/.test(n))return'📕';
+if(/\.(png|jpe?g|gif|webp)$/.test(n))return'🖼️';
+if(/\.(exe|dmg|apk|ipa)$/.test(n))return'💾';
+return'📄';
+}
+function rowHtml(item,showFolder){
+const sub=item.type==='folder'
+? ((item.children||[]).length+localItems.filter(i=>i.folder===(path.concat(item.name).join('/'))).length)+' 项'
+: [showFolder&&item.folder?item.folder:'',item.size||'',item.code?'提取码 '+item.code:''].filter(Boolean).join(' · ')||'夸克网盘';
+const right=item.type==='folder'?'<span class="arrow">›</span>'
+:(item.code?'<button class="dl code" data-code="'+item.code+'">复制提取码</button>':'')
++'<a class="dl" href="'+item.url+'" target="_blank" rel="noopener">⬇ 下载</a>';
+return '<div class="row '+(item.type==='folder'?'folder':'')+'" data-name="'+item.name.replace(/"/g,'&quot;')+'" data-type="'+item.type+'">'
++'<div class="icon">'+iconOf(item)+'</div><div class="info"><b>'+item.name+'</b><small>'+sub+'</small></div>'+right+'</div>';
+}
+function render(){
+const kw=qEl.value.trim().toLowerCase();
+// 面包屑
+let crumbs='<a data-depth="-1">🏠 全部资源</a>';
+path.forEach((name,i)=>{
+crumbs+='<span class="sep">/</span>'+(i===path.length-1?'<span class="cur">'+name+'</span>':'<a data-depth="'+i+'">'+name+'</a>');
+});
+crumbsEl.innerHTML=kw?'🔍 搜索「'+qEl.value.trim()+'」':crumbs;
+let items,showFolder=false;
+if(kw){
+showFolder=true;
+const baked=allFiles(TREE,'',[]);
+const local=localItems.map(i=>({name:i.name,type:'file',url:i.url,code:i.code,folder:i.folder}));
+items=[...baked,...local].filter(i=>i.name.toLowerCase().includes(kw));
+metaEl.textContent='找到 '+items.length+' 个资源';
+}else{
+items=itemsOf(currentFolder(),path.join('/'));
+metaEl.textContent='共 '+items.length+' 项 · 点击文件夹进入，下载跳转夸克网盘';
+}
+listEl.innerHTML=items.length?items.map(i=>rowHtml(i,showFolder)).join('')
+:'<div class="empty">📭 这个文件夹还是空的<br>把夸克分享链接发给 Muse，或用下方工具添加</div>';
+listEl.querySelectorAll('.row.folder').forEach(r=>r.addEventListener('click',()=>{
+path.push(r.dataset.name);render();scrollTo(0,0);
+}));
+listEl.querySelectorAll('[data-code]').forEach(b=>b.addEventListener('click',async e=>{
+e.stopPropagation();
+try{await navigator.clipboard.writeText(b.dataset.code);toast('提取码已复制：'+b.dataset.code)}
+catch(err){toast('提取码：'+b.dataset.code)}
+}));
+crumbsEl.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
+path=path.slice(0,Number(a.dataset.depth)+1);qEl.value='';render();
+}));
+}
+qEl.addEventListener('input',render);
+// 站长工具：解析夸克分享文字
+function parseShare(text){
+const urlMatch=text.match(/https?:\/\/pan\.quark\.cn\/s\/[A-Za-z0-9]+/);
+if(!urlMatch)return null;
+const nameMatch=text.match(/分享了「([^」]+)」/)||text.match(/分享了]+)】/);
+const codeMatch=text.match(/提取码[:：]?\s*([A-Za-z0-9]{4})/);
+return {name:nameMatch?nameMatch[1]:'未命名资源',url:urlMatch[0],code:codeMatch?codeMatch[1]:''};
+}
+document.getElementById('addBtn').addEventListener('click',()=>{
+const ta=document.getElementById('paste');
+const item=parseShare(ta.value);
+if(!item){toast('没识别到夸克链接，检查一下粘贴内容');return}
+localItems.push({...item,folder:path.join('/')});
+localStorage.setItem(LS_KEY,JSON.stringify(localItems));
+ta.value='';render();toast('已添加「'+item.name+'」');
+});
+document.getElementById('exportBtn').addEventListener('click',async()=>{
+if(!localItems.length){toast('本机还没有添加过资源');return}
+const text=localItems.map(i=>(i.folder||'全部资源')+' | '+i.name+' | '+i.url+(i.code?' | 提取码 '+i.code:'')).join('\n');
+try{await navigator.clipboard.writeText(text);toast('清单已复制，粘贴发给 Muse 即可')}
+catch(e){prompt('复制下面的清单发给 Muse：',text)}
+});
+document.getElementById('clearBtn').addEventListener('click',()=>{
+if(!localItems.length){toast('本机没有添加记录');return}
+if(confirm('清空本机添加的 '+localItems.length+' 个资源？正式站数据不受影响。')){
+localItems=[];localStorage.removeItem(LS_KEY);render();toast('已清空');
+}
+});
+render();
+</script>
+</body>
+</html>
