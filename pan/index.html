@@ -73,17 +73,311 @@ footer a{color:var(--ink)}
 <div class="toast" id="toast"></div>
 <script>
 // 正式资源数据：把夸克分享链接发给 Muse 后同步到这里
-const TREE={name:"全部资源",type:"folder",children:[
-{name:"🎨 设计素材",type:"folder",children:[]},
-{name:"🔤 字体包",type:"folder",children:[]},
-{name:"🎓 教程课程",type:"folder",children:[
-  {name:"3Excel之光",type:"file",url:"https://pan.quark.cn/s/da71b556e6c1"},
-  {name:"5分钟制作一条原创…分发玩法",type:"file",url:"https://pan.quark.cn/s/27292cb1cfef"},
-]},
-{name:"🛠️ 软件工具",type:"folder",children:[]},
-{name:"📚 电子书",type:"folder",children:[]},
-{name:"📦 其他资源",type:"folder",children:[]},
-]};
+const TREE={
+ "name": "全部资源",
+ "type": "folder",
+ "children": [
+  {
+   "name": "🎓 已分享资源",
+   "type": "folder",
+   "children": [
+    {
+     "name": "3Excel之光",
+     "type": "file",
+     "url": "https://pan.quark.cn/s/da71b556e6c1",
+     "size": "81个文件 · 6.7G"
+    },
+    {
+     "name": "5分钟制作一条原创视频，多平台分发玩法",
+     "type": "file",
+     "url": "https://pan.quark.cn/s/27292cb1cfef",
+     "size": "13个文件 · 351.4M"
+    }
+   ]
+  },
+  {
+   "name": "来自：分享",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（内容较多，未逐项展开）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "夸克上传文件",
+   "type": "folder",
+   "children": [
+    {
+     "name": "微信字体",
+     "type": "folder",
+     "children": []
+    },
+    {
+     "name": "摆摊式创业",
+     "type": "folder",
+     "children": []
+    },
+    {
+     "name": "千佛山医院门诊排班表.html",
+     "type": "file",
+     "size": "25.7KB"
+    },
+    {
+     "name": "httq.html.html",
+     "type": "file",
+     "size": "67B"
+    }
+   ]
+  },
+  {
+   "name": "夸克云解压",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（12个子文件夹）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "视频附件文件",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（14个课件文件）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "来自：BT磁力链下载",
+   "type": "folder",
+   "children": []
+  },
+  {
+   "name": "PDF转换",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（3个 .docx 文件）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "夸克网盘",
+   "type": "folder",
+   "children": [
+    {
+     "name": "小红书带货相关",
+     "type": "folder",
+     "children": []
+    }
+   ]
+  },
+  {
+   "name": "夸克导出",
+   "type": "folder",
+   "children": [
+    {
+     "name": "网页另存",
+     "type": "folder",
+     "children": []
+    }
+   ]
+  },
+  {
+   "name": "来自：云收藏",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（4个文件）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "樊登推荐的电子书各种格式",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（24+个子文件夹，未逐项展开）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "夸克快传",
+   "type": "folder",
+   "children": []
+  },
+  {
+   "name": "新父母五门必修大课",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（13项）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "手把手教你零基础写作，业余时间月入过万",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（22个 .mp4）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "PS-最强大的DR5加强版",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（2个 .zip）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "Nik Collection by DxO v4.0.8 胶片调色插件",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（2个文件）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "Retouching Academy 人物磨皮插件 + 教程",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（2个 .rar）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "Easy Cut 图层切片切割PS插件",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（4个文件）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "全新版PS色环插件",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（2个文件）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "知乎付费1090篇合集",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（24+个 .pdf，未逐项展开）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "【81】全网最全的珍藏图鉴系列大全",
+   "type": "folder",
+   "children": [
+    {
+     "name": "（24+项，未逐项展开）",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "我的扫描件",
+   "type": "folder",
+   "children": [
+    {
+     "name": "提取表格",
+     "type": "folder",
+     "children": []
+    }
+   ]
+  },
+  {
+   "name": "夸克精选壁纸",
+   "type": "folder",
+   "children": [
+    {
+     "name": "壁纸_1.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_2.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_3.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_4.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_5.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_6.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_7.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_8.jpg",
+     "type": "file"
+    },
+    {
+     "name": "壁纸_9.jpg",
+     "type": "file"
+    }
+   ]
+  },
+  {
+   "name": "圈X解锁脚本合集7.31日更新.txt",
+   "type": "file",
+   "size": "38KB"
+  },
+  {
+   "name": "平面设计中的网格系统.epub",
+   "type": "file",
+   "size": "51.2M"
+  },
+  {
+   "name": "PS插件-证件照2.0.zip",
+   "type": "file",
+   "size": "12.4M"
+  },
+  {
+   "name": "PS插件-缩略图补丁.zip",
+   "type": "file",
+   "size": "1.4M"
+  }
+ ]
+};
 const LS_KEY="pan-local-items-v1";
 let localItems=[];try{localItems=JSON.parse(localStorage.getItem(LS_KEY)||"[]")}catch(e){}
 let path=[]; // 文件夹名路径
@@ -125,7 +419,7 @@ const sub=item.type==='folder'
 : [showFolder&&item.folder?item.folder:'',item.size||'',item.code?'提取码 '+item.code:''].filter(Boolean).join(' · ')||'夸克网盘';
 const right=item.type==='folder'?'<span class="arrow">›</span>'
 :(item.code?'<button class="dl code" data-code="'+item.code+'">复制提取码</button>':'')
-+'<a class="dl" href="'+item.url+'" target="_blank" rel="noopener">⬇ 下载</a>';
++(item.url?'<a class="dl" href="'+item.url+'" target="_blank" rel="noopener">⬇ 下载</a>':'');
 return '<div class="row '+(item.type==='folder'?'folder':'')+'" data-name="'+item.name.replace(/"/g,'&quot;')+'" data-type="'+item.type+'">'
 +'<div class="icon">'+iconOf(item)+'</div><div class="info"><b>'+item.name+'</b><small>'+sub+'</small></div>'+right+'</div>';
 }
