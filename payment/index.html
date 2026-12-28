@@ -4,136 +4,40 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>支付详情</title>
 <style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-  html, body {
-    height: 100%;
-    background: #f7f7f7;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-    overflow: hidden;
-  }
-  .phone {
-    position: relative;
-    width: 100%;
-    max-width: 440px;
-    height: 100%;
-    margin: 0 auto;
-    background: #fff;
-    overflow: hidden;
-  }
-  /* 原图作为背景，完全不动 */
-  .bg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
-    z-index: 1;
-    pointer-events: none;
-  }
-
-  /* ========== 可编辑区域 ========== */
-  .edit {
-    position: absolute;
-    z-index: 10;
-  }
-
-  /* 头像 / Logo（圆形）——白底完全盖住原logo */
-  .avatar {
-    top: 14.0%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: #fff;
-  }
-  .avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  /* 商户简称（logo下方） */
-  .merchant-short {
-    top: 20.8%;
-    left: 0;
-    width: 100%;
-    height: 28px;
-    line-height: 28px;
-    text-align: center;
-    font-size: 16px;
-    font-weight: 400;
-    color: #000;
-    background: #fff;
-  }
-
-  /* 金额 */
-  .amount {
-    top: 25.5%;
-    left: 0;
-    width: 100%;
-    height: 56px;
-    line-height: 56px;
-    text-align: center;
-    font-size: 40px;
-    font-weight: 500;
-    letter-spacing: -0.5px;
-    color: #000;
-    background: #fff;
-  }
-
-  /* 详情列表整块覆盖（从分隔线下方到账单服务上方） */
-  .details {
-    top: 33.8%;
-    left: 0;
-    right: 0;
-    bottom: 31%;
-    background: #fff;
-    padding: 8px 20px 0;
-  }
-  .row {
-    display: flex;
-    align-items: flex-start;
-    padding: 10px 0;
-    font-size: 15px;
-    line-height: 1.4;
-  }
-  .row .label {
-    width: 86px;
-    flex-shrink: 0;
-    color: #8e8e93;
-  }
-  .row .value {
-    flex: 1;
-    color: #000;
-    word-break: break-all;
-  }
-  .row .value.success {
-    color: #000;
-  }
-  .row .value.blue {
-    color: #576b95;
-  }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #f7f7f7; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; overflow: hidden; }
+.phone { position: relative; width: 100%; max-width: 440px; height: 100%; margin: 0 auto; background: #fff; overflow: hidden; }
+.bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; z-index: 1; pointer-events: none; }
+.edit { position: absolute; z-index: 10; }
+.avatar { top: 14.0%; left: 50%; transform: translateX(-50%); width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: #fff; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.merchant-short { top: 20.8%; left: 0; width: 100%; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: #000; background: #fff; }
+.amount { top: 25.5%; left: 0; width: 100%; height: 56px; line-height: 56px; text-align: center; font-size: 40px; font-weight: 500; letter-spacing: -0.5px; color: #000; background: #fff; }
+.details { top: 33.8%; left: 0; right: 0; bottom: 31%; background: #fff; padding: 8px 20px 0; }
+.row { display: flex; align-items: flex-start; padding: 10px 0; font-size: 15px; line-height: 1.4; }
+.row .label { width: 86px; flex-shrink: 0; color: #8e8e93; }
+.row .value { flex: 1; color: #000; word-break: break-all; }
+.row .value.blue { color: #576b95; }
 </style>
 </head>
 <body>
-  <div class="phone">
-    <!-- 原图背景，完全保留原UI -->
-    <img class="bg" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAO8AbgDASIAAhEBAxEB/8QAHgABAAEFAQEBAQAAAAAAAAAAAAcDBAUGCAECCQr/xABQEAABBAIBAgMGBAQEAwQGBgsCAAEDBAUGEQcSExQhCBUiMVGSFkFT0TJUYWIJI0JxJIGRFzNSoRglNENzlBkmWILU8DhEZHJ2g5OisbO0/8QAGwEBAAMBAQEBAAAAAAAAAAAAAAECAwQFBgf/xAAyEQEAAgECBAQEBQMFAAAAAAAAAQIRAwQFEiExE0FRYQaBwfBxkaGx0RRS4RUiMkLx/9oADAMBAAIRAxEAPwD9U0REBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBEWs9Sdi2bU9GzGwaZp1ja85TruWPw0E4wFdncmEAeQ/hAeS5In+QsToNmRcY+zv7QftN5XdfaD1TqxhsLtOxdNa+KnxOvaxE1eI7NqCabykdiVu429Ig8STnjtIvk6yPsw9cPaQ2jr31h6Zdcx1+W3puKxWTp4bAQi0VWS3GUzVhsHwUxMLgDkT9vexO3woOvUUQYL2gioez9a68datCynTOPGVbVzI4fKSjLZrhFIQAzcMPcUvA9guzO7mLcerO8F+yp159pjqH192rQus1jEYuC1pVfb8Tha2PEZcMNyyzVoJ5OGOSQISHvYv9Tu3o7IO00XBftEZz24OgGlU9gl9qTVdhzmcy1TBa/gK3T6CKfK5CxIwhEBvK7CzD3G5OzszDx83ZdwatFn4NZxMG12q9rNR0YAyU9cOyKW00YtKYD+Qufc7N9HZBlEREBERAREQEREBERAREQEREBERAREQEREBERAREQERYDeN81HpvqWV3vds5BisFg4Cs37krEQwxtw3qws5O/LszCzO7u7Mzcugz6859eFxr7VP+IZhuj/S/pt1X6PYzFbxg9/yc0EVqaWaAGrQcNMwjwxjL3O48G3wuL8i6jHOdUuoYf4wevaJBuubDWJ8KMBYfzsnkyjLES2HZ4eex38VmPnjnlm9fRB+jKLQOvXU8+i/Rvb+qceLDJS6ziZshFTOV4hsSC3wRubM7j3E7NyzP8/ktH6ddZuq1gdj2Hq/gummH1fV8XZu5O5re3y5ezTmhFjKOaJ68bRs0Yyu/wAXPIszM/PLBO6LlrEe0d7TOS1jHdah9mypZ6b5QYLcOMoZmWzto46Zx8O55IIPBN3jIZXrhI8jC/HPLOuohNjjGQWdmJmduWdn9f6Og+nJm9Hdk7h/8Tf9V+CftE/4h/tR7f1Z2SXWuqub1XBUsnZqYzGYabyscNaOUgDvIW7pJHYWciJ39XfjhuGa79lX2u/ad232gtL13Zu6u6ZLGXbxhYq2crIccotBI/BC/o7csz/8kH7w8t9V6uUW6hbzwz/i3Kf/ANd1J/SPqXfvBdo7blBkjr+C8Nmbhi5kPsYCdm9eSceHf6+roJfREQEREBERAREQEREBERAXhNyLtx+S9RByr7N+mbbg/bD9p7Zs3q+VoYfP3NcLFX7NOSOvfaKnIMjwSEzDIwu7MXa78O/Dqj0k07ecX7cftGbcWs36eNzWG12PDZO7TlCjcniqdpMEvDNIwnwxsLu7evyddYIg5A6p9Afa365dJenOG3fdem1PaNc2A87sFNqFqfD5" >
-
-NOTE: The full content is too long for this demonstration. Please use the local file.
-</body></html>
+<div class="phone">
+<img class="bg" src="https://raw.githubusercontent.com/urfan1/urfan-portfolio/main/payment/bg.jpg" alt="">
+<div class="edit avatar"><img id="avatar" src="https://raw.githubusercontent.com/urfan1/urfan-portfolio/main/payment/avatar.png" alt=""></div>
+<div class="edit merchant-short" id="merchantShort">活鱼庄烤鱼</div>
+<div class="edit amount" id="amount">-0.10</div>
+<div class="edit details">
+<div class="row"><div class="label">当前状态</div><div class="value" id="status">支付成功</div></div>
+<div class="row"><div class="label">支付时间</div><div class="value" id="payTime">2026年12月23日 18:26:12</div></div>
+<div class="row"><div class="label">商品</div><div class="value" id="product">414080040220213560</div></div>
+<div class="row"><div class="label">商户全称</div><div class="value" id="merchantFull">济南市天桥区南征烤鱼店</div></div>
+<div class="row"><div class="label">收单机构</div><div class="value" id="acquirer">易生支付有限公司</div></div>
+<div class="row"><div class="label">支付方式</div><div class="value" id="payMethod">零钱</div></div>
+<div class="row"><div class="label">交易单号</div><div class="value blue" id="transNo">450000064220612231613981936</div></div>
+<div class="row"><div class="label">商户单号</div><div class="value" id="merchantNo">11998890774925229490176</div></div>
+</div>
+</div>
+</body>
+</html>
