@@ -4,28 +4,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>支付详情</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; background: #f7f7f7; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; overflow: hidden; }
-.phone { position: relative; width: 100%; max-width: 440px; height: 100%; margin: 0 auto; background: #fff; overflow: hidden; }
-.bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; z-index: 1; pointer-events: none; }
-.edit { position: absolute; z-index: 10; }
-.avatar { top: 14.0%; left: 50%; transform: translateX(-50%); width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: #fff; }
-.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.merchant-short { top: 20.8%; left: 0; width: 100%; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: #000; background: #fff; }
-.amount { top: 25.5%; left: 0; width: 100%; height: 56px; line-height: 56px; text-align: center; font-size: 40px; font-weight: 500; letter-spacing: -0.5px; color: #000; background: #fff; }
-.details { top: 33.8%; left: 0; right: 0; bottom: 31%; background: #fff; padding: 8px 20px 0; }
-.row { display: flex; align-items: flex-start; padding: 10px 0; font-size: 15px; line-height: 1.4; }
-.row .label { width: 86px; flex-shrink: 0; color: #8e8e93; }
-.row .value { flex: 1; color: #000; word-break: break-all; }
-.row .value.blue { color: #576b95; }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:#f7f7f7;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;overflow:hidden}
+.phone{position:relative;width:100%;max-width:440px;height:100%;margin:0 auto;background:#fff;overflow:hidden}
+.bg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:top center;z-index:1;pointer-events:none}
+.edit{position:absolute;z-index:10}
+.avatar{top:14.0%;left:50%;transform:translateX(-50%);width:52px;height:52px;border-radius:50%;overflow:hidden;background:#fff}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.merchant-short{top:20.8%;left:0;width:100%;height:28px;line-height:28px;text-align:center;font-size:16px;font-weight:400;color:#000;background:#fff}
+.amount{top:25.5%;left:0;width:100%;height:56px;line-height:56px;text-align:center;font-size:40px;font-weight:500;letter-spacing:-0.5px;color:#000;background:#fff}
+.details{top:33.8%;left:0;right:0;bottom:31%;background:#fff;padding:8px 20px 0}
+.row{display:flex;align-items:flex-start;padding:10px 0;font-size:15px;line-height:1.4}
+.row .label{width:86px;flex-shrink:0;color:#8e8e93}
+.row .value{flex:1;color:#000;word-break:break-all}
+.row .value.blue{color:#576b95}
 </style>
 </head>
 <body>
 <div class="phone">
-<img class="bg" src="https://raw.githubusercontent.com/urfan1/urfan-portfolio/main/payment/bg.jpg" alt="">
-<div class="edit avatar"><img id="avatar" src="https://raw.githubusercontent.com/urfan1/urfan-portfolio/main/payment/avatar.png" alt=""></div>
+<img class="bg" src="data:image/jpeg;base64,PLACEHOLDER_BG" alt="">
+<div class="edit avatar"><img id="avatar" src="data:image/png;base64,PLACEHOLDER_AV" alt=""></div>
 <div class="edit merchant-short" id="merchantShort">活鱼庄烤鱼</div>
 <div class="edit amount" id="amount">-0.10</div>
 <div class="edit details">
