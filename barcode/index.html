@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>条码工坊</title>
+<style>*{box-sizing:border-box}body{background:#f3f5f9;color:#182342;margin:0;font:16px system-ui}main{max-width:810px;margin:5vh auto;padding:20px}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}i{display:inline-block;vertical-align:middle;width:38px;height:32px;margin-right:12px;background:repeating-linear-gradient(90deg,#355bf4 0 4px,transparent 4px 7px,#355bf4 7px 9px,transparent 9px 12px)}b{font-size:24px}small,output{color:#626e87;font-size:14px}article{margin:28px 0 18px;background:white;border:1px solid #dee4f0;border-radius:22px;padding:clamp(18px,4vw,36px);box-shadow:0 12px 35px #21356208}#preview{height:clamp(160px,32vw,260px);display:grid;place-items:center;color:#a24331;border-bottom:1px solid #e7ebf4;margin-bottom:25px}svg{width:100%;max-height:95%}button,input{font:inherit;border-radius:12px;border:1px solid #dce1ec;padding:14px;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.95)}button:disabled{opacity:.45}#random{border:none;color:#3458de;padding:7px}input{width:100%;accent-color:#365af3}#digits{font:clamp(15px,3.5vw,22px) monospace;margin:10px 0;background:#f8f9fd}label{white-space:nowrap}footer button{flex:1}footer button:first-child{color:white;background:#3458eb;border:none}p{text-align:center}section{margin-top:14px}output{min-width:48px;text-align:right}</style>
+<main><header><b><i></i>条码工坊</b><small>CODE 128</small></header><article><header>实时预览<small id=count></small></header><div id=preview></div>
+<header><label for=digits>条码数字</label><button id=random>↻ 随机编号</button></header>
+<input id=digits inputmode=numeric autocomplete=off value="001234567890123456789012345678" placeholder="输入 1–60 位数字">
+<section><label for=h>条码高度</label><input type=range id=h min=60 max=220 value=106><output id=height></output></section>
+<section><label for=f>数字大小</label><input type=range id=f min=18 max=44 value=32><output id=size></output></section></article>
+<footer><button id=png>下载 PNG</button><button id=svg>下载 SVG</button></footer><p><small>仅在本机生成 · 不上传编号</small></p></main>
+<script>
+const $=id=>document.getElementById(id),patterns=["212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212", "221213", "221312", "231212", "112232", "122132", "122231", "113222", "123122", "123221", "223211", "221132", "221231", "213212", "223112", "312131", "311222", "321122", "321221", "312212", "322112", "322211", "212123", "212321", "232121", "111323", "131123", "131321", "112313", "132113", "132311", "211313", "231113", "231311", "112133", "112331", "132131", "113123", "113321", "133121", "313121", "211331", "231131", "213113", "213311", "213131", "311123", "311321", "331121", "312113", "312311", "332111", "314111", "221411", "431111", "111224", "111422", "121124", "121421", "141122", "141221", "112214", "112412", "122114", "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111", "111242", "121142", "121241", "114212", "124112", "124211", "411212", "421112", "421211", "212141", "214121", "412121", "111143", "111341", "131141", "114113", "114311", "411113", "411311", "113141", "114131", "311141", "411131", "211412", "211214", "211232", "2331112"];
+function encode(s){
+let a=s.length%2?[104,+s[0]+16]:[105];if(s.length%2&&s.length>1)a.push(99);
+for(let i=s.length%2;i<s.length;i+=2)a.push(+s.slice(i,i+2));
+a.push(a.reduce((sum,v,i)=>sum+v*(i||1),0)%103,106);
+return a.map(v=>patterns[v]).join('')}
+let src,w,H;
+function draw(){
+let s=$('digits').value.trim(),h=+$('h').value,f=+$('f').value;
+$('count').textContent=s.length+' 位';$('height').value=h+' px';$('size').value=f+' px';
+let ok=/^[0-9]{1,60}$/.test(s);$('png').disabled=$('svg').disabled=!ok;
+if(!ok){$('preview').textContent='请输入 1–60 位数字';return}
+let bars=encode(s),x=42,d='';
+for(let j=0;j<bars.length;j++){let n=3*bars[j];if(j%2===0)d+='M'+x+' 30h'+n+'v'+h+'h-'+n+'Z';x+=n}
+w=x+42;H=h+f+66;
+src='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+H+'" viewBox="0 0 '+w+' '+H+'"><rect width="100%" height="100%" fill="white"/><path d="'+d+'"/><text x="'+w/2+'" y="'+(h+36+f)+'" font-family="Arial,sans-serif" text-anchor="middle" font-size="'+Math.min(f,(w-40)/(.61*s.length))+'">'+s+'</text></svg>';
+$('preview').innerHTML=src}
+document.oninput=draw;$('random').onclick=()=>{let n=$('digits').value.length||30;$('digits').value=Array.from(crypto.getRandomValues(new Uint8Array(Math.min(n,60))),v=>v%10).join('');draw()}
+function save(blob,ext){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='barcode.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+$('svg').onclick=()=>save(new Blob([src],{type:'image/svg+xml'}),'svg');
+$('png').onclick=()=>{let c=document.createElement('canvas'),im=new Image;c.width=w*4;c.height=H*4;im.onload=()=>{c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>save(b,'png'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)};draw()
+</script></html>
