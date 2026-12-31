@@ -35,44 +35,37 @@ function commit(){if(!d.title.trim()||!d.time||!/^\d{1,10}(\.\d{1,2})?$/.test(d.
 function removeBill(){if(confirm('删除这条演示记录？')){records.splice(i,1);save();list()}}
 async function savePicture(button){
  if(button.disabled)return
- button.disabled=true;button.textContent='生成中…'
+ const w=innerWidth,h=innerHeight
+ const clone=m.cloneNode(true)
+ const src=[m,...m.querySelectorAll('*')],dst=[clone,...clone.querySelectorAll('*')]
+ const props='display box-sizing position width height min-width min-height max-width max-height background-color background-image background-size background-position background-repeat color font-family font-size font-weight font-style line-height letter-spacing word-spacing text-align text-indent white-space overflow-wrap word-break text-decoration-line text-decoration-color text-decoration-style text-underline-offset text-transform vertical-align overflow flex-direction flex-grow flex-shrink flex-basis flex-wrap justify-content align-items align-self grid-template-columns column-gap row-gap object-fit border-radius opacity z-index appearance -webkit-appearance -webkit-text-size-adjust'.split(' ')
+ for(const side of ['top','right','bottom','left'])props.push('padding-'+side,'margin-'+side,'border-'+side+'-color','border-'+side+'-style','border-'+side+'-width')
+ src.forEach((node,j)=>{
+ const s=getComputedStyle(node),out=dst[j]
+ for(const p of props)out.style.setProperty(p,s.getPropertyValue(p))
+ for(const a of Array.from(out.attributes))if(a.name.startsWith('on'))out.removeAttribute(a.name)
+ if(node.tagName==='HEADER'){out.style.position='relative';out.style.top=(node.getBoundingClientRect().top-m.getBoundingClientRect().top)+'px'}
+ })
+ const frame=document.createElement('div')
+ frame.style.cssText='position:relative;overflow:hidden;width:'+w+'px;height:'+h+'px;background:'+getComputedStyle(document.body).backgroundColor+';-webkit-text-size-adjust:100%'
+ const bounds=m.getBoundingClientRect()
+ Object.assign(clone.style,{position:'absolute',top:bounds.top+'px',left:bounds.left+'px',margin:'0'})
+ frame.append(clone)
+ const notice=m.querySelector('.detail small').getBoundingClientRect()
+ if(notice.top<m.querySelector('header').getBoundingClientRect().bottom||notice.bottom>h){
+ const flag=document.createElement('div');flag.textContent='模拟演示 · 非支付凭证'
+ flag.style.cssText='position:absolute;bottom:6px;right:8px;z-index:10;font:14px sans-serif;color:#98410f;background:#fff2df;padding:4px 8px;border-radius:6px';frame.append(flag)}
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%">'+new XMLSerializer().serializeToString(frame)+'</foreignObject></svg>'
+ button.disabled=true
  try{
- const root=document.querySelector('.detail'), avatar=root.querySelector('.avatar')
- const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
- const font=(size,w=400)=>w+' '+size+'px -apple-system,"PingFang SC",sans-serif'
- const wrap=(s,width,size,weight=400)=>{
- g.font=font(size,weight);let lines=[],line=''
- for(const ch of s){if(ch==='\n'||(line&&g.measureText(line+ch).width>width)){lines.push(line);line=''}
- if(ch!=='\n')line+=ch}
- return [...lines,line]}
- const title=wrap(root.querySelector('#merchant').textContent,370,19,600)
- const rows=Array.from(root.querySelectorAll('article div[data-label]'),el=>[el.dataset.label,wrap(el.textContent,268,16)])
- const extra=root.querySelector('center')
- if(extra)rows.push(['商户单号',wrap(extra.textContent,268,16)])
- const h=296+title.length*26+rows.reduce((n,r)=>n+20+r[1].length*24,0)
- const scale=Math.min(3,Math.floor(8000/h))
- if(scale<1)throw Error()
- canvas.width=420*scale;canvas.height=h*scale;g.scale(scale,scale)
- g.fillStyle='#fff';g.fillRect(0,0,420,h)
- function label(t,x,y,size,color='#202726',align='center',weight=400){
- g.textAlign=align;g.fillStyle=color;g.font=font(size,weight);g.fillText(t,x,y)}
- g.fillStyle='#fff1e5';g.fillRect(0,0,420,40)
- label('模拟演示 · 非支付凭证',210,26,16,'#98410f','center',600)
- g.save();g.beginPath();g.arc(210,88,28,0,Math.PI*2);g.clip()
- if(avatar.tagName==='IMG'){if(!avatar.complete)await avatar.decode();g.drawImage(avatar,182,60,56,56)}
- else{g.fillStyle='#147563';g.fillRect(182,60,56,56);label(avatar.textContent,210,97,26,'white')}
- g.restore()
- let y=146
- for(const line of title){label(line,210,y,19,'#202726','center',600);y+=26}
- const amount=root.querySelector('.amount').textContent
- label(amount,210,y+25,amount.length>12?34:41,'#151817','center',600)
- label('模拟账单',210,y+52,15,'#98410f')
- g.fillStyle='#e7eae9';g.fillRect(22,y+72,376,1);y+=108
- for(const [key,lines] of rows){
- label(key,22,y,15,'#707774','left')
- for(const line of lines){label(line,130,y,16,'#202726','left');y+=24}
- y+=20}
- label('仅供界面演示 · 非真实交易',210,h-21,14,'#98410f')
+ const image=new Image()
+ image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+ await image.decode()
+ const canvas=document.createElement('canvas'),scale=Math.min(devicePixelRatio||1,3,Math.sqrt(15000000/(w*h)))
+ canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+ const g=canvas.getContext('2d')
+ g.drawImage(image,0,0,canvas.width,canvas.height)
+ if(!g.getImageData(0,0,1,1).data[3])throw Error()
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
  if(!blob)throw Error()
  const file=new File([blob],'BillDemo-'+Date.now()+'.png',{type:'image/png'})
@@ -81,7 +74,7 @@ async function savePicture(button){
  catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
- }catch(e){alert('图片生成失败，请检查头像或刷新后重试')}
+ }catch(e){alert('当前浏览器无法导出页面，请使用手机系统截屏。')}
  finally{button.disabled=false;button.textContent='保存图片'}
 }
 function detail(k){i=k;let x=records[k],rows=[['当前状态','模拟'+x.type+' · 非真实交易'],['支付时间',dateCN(x.time)],['商品',x.item||x.title],['商户全称',x.company],['收单机构',x.org],['',x.collect==='是'?'模拟收款清算服务':''],['支付方式',x.method],['',x.pay==='是'?'模拟付款清算服务':''],['交易单号','DEMO-'+k+'-'+x.time.slice(0,10)],['商户单号',x.refund==='是'?'模拟扫码退款':x.num],['支付说明',x.note],['小程序名',x.mini]]
