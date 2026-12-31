@@ -33,8 +33,59 @@ function edit(){let fields={type:['选择类型',types],pic:['图片'],title:['�
 show(i<0?'添加账单':'编辑账单','list()',btn('',''),'<section>'+Object.entries(fields).map(([k,[s,o]])=>{if(['refund','collect','pay'].includes(k))o=['否','是'];let a=' name="'+k+'" oninput="d[this.name]=this.value"';return '<label>'+s+(k==='pic'?btn(av(d),'picture()'):k==='time'?'<span id="dateText">'+dateCN(d.time)+'</span><input type=datetime-local name=time step=1 value="'+esc(d.time)+'" style="position:absolute;inset:0 0 0 auto;height:100%;opacity:0" oninput="d.time=this.value;dateText.textContent=dateCN(this.value)">':o?'<select'+a+'>'+o.map(v=>'<option '+(v===d[k]?'selected':'')+'>'+v+'</option>').join('')+'</select>':'<input '+(k==='time'?'type=datetime-local step=1':k==='amount'?'inputmode=decimal':'maxlength=90')+a+' value="'+esc(d[k])+'" placeholder="(选填)">')+'</label>'}).join('')+'</section>','<button class=yellow onclick="commit()">确定</button>')}
 function commit(){if(!d.title.trim()||!d.time||!/^\d{1,10}(\.\d{1,2})?$/.test(d.amount)||+d.amount<=0)return alert('请填写标题、时间和正数金额，保留最多两位小数');if(i<0){records.unshift(d);i=0}else records[i]=d;save();detail(i)}
 function removeBill(){if(confirm('删除这条演示记录？')){records.splice(i,1);save();list()}}
+async function savePicture(button){
+ if(button.disabled)return
+ button.disabled=true;button.textContent='生成中…'
+ try{
+ const root=document.querySelector('.detail'), avatar=root.querySelector('.avatar')
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d')
+ const font=(size,w=400)=>w+' '+size+'px -apple-system,"PingFang SC",sans-serif'
+ const wrap=(s,width,size,weight=400)=>{
+ g.font=font(size,weight);let lines=[],line=''
+ for(const ch of s){if(ch==='\n'||(line&&g.measureText(line+ch).width>width)){lines.push(line);line=''}
+ if(ch!=='\n')line+=ch}
+ return [...lines,line]}
+ const title=wrap(root.querySelector('#merchant').textContent,370,19,600)
+ const rows=Array.from(root.querySelectorAll('article div[data-label]'),el=>[el.dataset.label,wrap(el.textContent,268,16)])
+ const extra=root.querySelector('center')
+ if(extra)rows.push(['商户单号',wrap(extra.textContent,268,16)])
+ const h=296+title.length*26+rows.reduce((n,r)=>n+20+r[1].length*24,0)
+ const scale=Math.min(3,Math.floor(8000/h))
+ if(scale<1)throw Error()
+ canvas.width=420*scale;canvas.height=h*scale;g.scale(scale,scale)
+ g.fillStyle='#fff';g.fillRect(0,0,420,h)
+ function label(t,x,y,size,color='#202726',align='center',weight=400){
+ g.textAlign=align;g.fillStyle=color;g.font=font(size,weight);g.fillText(t,x,y)}
+ g.fillStyle='#fff1e5';g.fillRect(0,0,420,40)
+ label('模拟演示 · 非支付凭证',210,26,16,'#98410f','center',600)
+ g.save();g.beginPath();g.arc(210,88,28,0,Math.PI*2);g.clip()
+ if(avatar.tagName==='IMG'){if(!avatar.complete)await avatar.decode();g.drawImage(avatar,182,60,56,56)}
+ else{g.fillStyle='#147563';g.fillRect(182,60,56,56);label(avatar.textContent,210,97,26,'white')}
+ g.restore()
+ let y=146
+ for(const line of title){label(line,210,y,19,'#202726','center',600);y+=26}
+ const amount=root.querySelector('.amount').textContent
+ label(amount,210,y+25,amount.length>12?34:41,'#151817','center',600)
+ label('模拟账单',210,y+52,15,'#98410f')
+ g.fillStyle='#e7eae9';g.fillRect(22,y+72,376,1);y+=108
+ for(const [key,lines] of rows){
+ label(key,22,y,15,'#707774','left')
+ for(const line of lines){label(line,130,y,16,'#202726','left');y+=24}
+ y+=20}
+ label('仅供界面演示 · 非真实交易',210,h-21,14,'#98410f')
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+ if(!blob)throw Error()
+ const file=new File([blob],'BillDemo-'+Date.now()+'.png',{type:'image/png'})
+ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+ try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}
+ catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch(e){alert('图片生成失败，请检查头像或刷新后重试')}
+ finally{button.disabled=false;button.textContent='保存图片'}
+}
 function detail(k){i=k;let x=records[k],rows=[['当前状态','模拟'+x.type+' · 非真实交易'],['支付时间',dateCN(x.time)],['商品',x.item||x.title],['商户全称',x.company],['收单机构',x.org],['',x.collect==='是'?'模拟收款清算服务':''],['支付方式',x.method],['',x.pay==='是'?'模拟付款清算服务':''],['交易单号','DEMO-'+k+'-'+x.time.slice(0,10)],['商户单号',x.refund==='是'?'模拟扫码退款':x.num],['支付说明',x.note],['小程序名',x.mini]]
-show('模拟账单','list()','<button aria-label="账单列表" onclick="list()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 6h.2M4 12h.2M4 18h.2M9 6h11M9 12h11M9 18h11"/></svg></button>','<section class=detail><div class=hero>'+av(x)+'<div id=merchant style="overflow-wrap:anywhere">'+esc(x.title)+'</div><small style="display:block;color:#a54420;margin-top:8px">模拟演示 · 非支付凭证</small><div class=amount>'+(x.dir==='支出'?'−':'+')+Number(x.amount).toFixed(2)+'</div></div><hr><article>'+rows.filter(r=>r[1]).map(([s,v])=>'<span>'+s+'</span><div data-label="'+s+'">'+esc(v)+'</div>').join('')+'</article>'+(x.refund==='是'?'<div class=bar><b>示意条码</b></div><center style="overflow-wrap:anywhere">'+esc(x.num)+'</center>':'')+'</section><section class=services>账单服务<hr>'+btn('ⓘ　对订单有疑惑','info()')+btn('▤　在此商户的交易','list(records[i].title)')+btn('☆　申请电子凭证','info()')+'</section>',btn('删除','removeBill()')+btn('编辑','d={...records[i]};edit()'),'×');bindFields()}
+show('模拟账单','list()','<button aria-label="账单列表" onclick="list()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 6h.2M4 12h.2M4 18h.2M9 6h11M9 12h11M9 18h11"/></svg></button>','<section class=detail><div class=hero>'+av(x)+'<div id=merchant style="overflow-wrap:anywhere">'+esc(x.title)+'</div><small style="display:block;color:#a54420;margin-top:8px">模拟演示 · 非支付凭证</small><div class=amount>'+(x.dir==='支出'?'−':'+')+Number(x.amount).toFixed(2)+'</div></div><hr><article>'+rows.filter(r=>r[1]).map(([s,v])=>'<span>'+s+'</span><div data-label="'+s+'">'+esc(v)+'</div>').join('')+'</article>'+(x.refund==='是'?'<div class=bar><b>示意条码</b></div><center style="overflow-wrap:anywhere">'+esc(x.num)+'</center>':'')+'</section><section class=services>账单服务<hr>'+btn('ⓘ　对订单有疑惑','info()')+btn('▤　在此商户的交易','list(records[i].title)')+btn('☆　申请电子凭证','info()')+'</section>',btn('删除','removeBill()')+'<button style="color:#087562;font-weight:600" onclick="savePicture(this)">保存图片</button>'+btn('编辑','d={...records[i]};edit()'),'×');bindFields()}
 function tools(){menu([['新增模拟账单',add],['备份到本机',backup],['恢复本机备份',restore]],'账单工具')}
 function bindFields(){
  const keys={'支付时间':'time','商品':'item','商户全称':'company','收单机构':'org','支付方式':'method','商户单号':'num','支付说明':'note','小程序名':'mini'}
