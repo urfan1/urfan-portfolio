@@ -781,3 +781,238 @@ kbd {
     height: 40vh;
   }
 }
+/* North-up reference sheet, with controls outside the map. */
+#panel.mapShell {
+  --sheet: min(91dvh, calc(96vw - 325px));
+  display: grid;
+  grid-template-columns: var(--sheet) 298px;
+  max-height: 96dvh;
+  width: auto;
+  max-width: 98vw;
+  padding: 0;
+  overflow: auto;
+  align-items: center;
+}
+#panel.mapShell > h2 {
+  display: none;
+}
+#panel.mapShell .close {
+  top: 5px;
+  right: 6px;
+  min-height: 32px;
+  margin: 0;
+  color: #ced7df;
+}
+#panel .mapBox {
+  width: var(--sheet);
+  height: var(--sheet);
+  background: #f9fbfc;
+}
+#panel #atlas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#panel .atlasInfo {
+  padding: 34px 22px 18px;
+  max-height: var(--sheet);
+  overflow: auto;
+}
+.atlasOver {
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+.atlasInfo h3 {
+  margin: 8px 0;
+  font-size: 23px;
+}
+.atlasMeta {
+  font-size: 13px;
+  color: #cad3dd;
+}
+.keyMap {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin: 16px 0;
+}
+.keyMap span:nth-child(1) {
+  color: #9ed6ff;
+}
+.keyMap span:nth-child(2) {
+  color: #ffa798;
+}
+.keyMap span:nth-child(3) {
+  color: #ffd75a;
+}
+.keyMap span:nth-child(4) {
+  color: #6beade;
+}
+#panel .atlasInfo p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 9px 0;
+}
+.mapTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr 1.5fr;
+  gap: 5px;
+  margin: 8px 0 15px;
+}
+#panel .mapTools button {
+  margin: 0;
+  min-height: 38px;
+  padding: 4px;
+  background: #ffffff16;
+  font-size: 13px;
+}
+#panel .mapTools button:nth-child(-n + 2) {
+  font-size: 19px;
+}
+#panel .mapTools button:disabled {
+  opacity: 0.4;
+}
+#panel .mapTools button:hover {
+  background: #ffffff30;
+}
+#panel .atlasActions button {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 9px;
+}
+#panel .osm {
+  color: #acb7c2;
+  font-size: 10px;
+  line-height: 1.65;
+  margin-top: 18px;
+}
+#panel .osm a {
+  font-size: inherit;
+  color: inherit;
+  text-decoration: underline;
+  display: inline;
+  min-height: 0;
+  width: auto;
+  padding: 0;
+  margin: 0;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 680px) and (min-height: 530px) {
+  #panel.mapShell {
+    --sheet: min(94vw, 60dvh);
+    grid-template-columns: var(--sheet);
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+  #panel .atlasInfo {
+    padding: 13px 15px;
+    max-height: none;
+    overflow: visible;
+  }
+  #panel.mapShell .close {
+    background: #0d2435dd;
+    color: #fff;
+    right: 7px;
+    top: 7px;
+    width: 32px;
+    border-radius: 20px;
+  }
+  .atlasInfo h3,
+  .atlasOver {
+    display: none;
+  }
+  .keyMap {
+    margin: 6px 0;
+    font-size: 11px;
+  }
+  #panel .atlasInfo p {
+    margin: 4px 0;
+    font-size: 12px;
+  }
+  .mapTools {
+    margin: 8px 0 3px;
+  }
+  #panel .atlasActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 6px;
+  }
+  #panel .atlasActions button {
+    font-size: 13px;
+    padding: 5px;
+  }
+  #panel .osm {
+    margin-top: 9px;
+    font-size: 9px;
+  }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 1/1) {
+  #panel.mapShell {
+    --sheet: min(95dvh, calc(97vw - 236px));
+    grid-template-columns: var(--sheet) 232px;
+  }
+  #panel.mapShell .atlasInfo {
+    padding: 22px 14px 14px;
+  }
+  .atlasOver,
+  .atlasInfo h3 {
+    display: none;
+  }
+  .keyMap {
+    font-size: 10px;
+    margin: 7px 0;
+  }
+  .atlasMeta {
+    font-size: 11px;
+  }
+  #panel .atlasInfo p {
+    font-size: 11px;
+    margin: 4px 0;
+  }
+  .mapTools {
+    margin: 8px 0 2px;
+  }
+  #panel .atlasActions button {
+    min-height: 34px;
+    padding: 5px;
+    font-size: 13px;
+  }
+  #panel .osm {
+    font-size: 9px;
+    margin-top: 6px;
+  }
+}
+@media (max-width: 600px) {
+  footer a {
+    display: none;
+  }
+  footer button {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  footer svg {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 680px) and (min-height: 530px) {
+  #panel.mapShell .close {
+    top: calc(var(--sheet) + 6px);
+    right: 10px;
+    background: #ffffff13;
+    width: 29px;
+    font-size: 21px;
+    min-height: 29px;
+  }
+  #panel .osm br:first-of-type {
+    display: none;
+  }
+  #panel .osm a:first-child {
+    margin-right: 8px;
+  }
+}

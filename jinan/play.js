@@ -70,23 +70,23 @@ let enemies = [],
   locked = null
 quality = read('quality', mobile ? 1 : 2)
 const zones = [
-  { x: 4, z: -18, n: '泉城广场', intro: '沿广场南侧找到泉标', story: '泉标附近的巡检机失控了。' },
-  { x: -121, z: -21, n: '趵突泉', intro: '向西前往泉池南门', story: '守住泉池，击退冲锋机。' },
-  { x: 60, z: -162, n: '芙蓉街', intro: '过桥，前往老街路口', story: '小心巷口的远程火力。' },
-  { x: 122, z: -249, n: '大明湖', intro: '前往超然楼南侧湖岸', story: '摧毁湖魇，恢复全城照明。' },
+  { x: 3, z: 15, n: '泉城广场', intro: '沿广场南侧找到泉标', story: '泉标附近的巡检机失控了。' },
+  { x: -577, z: 34, n: '趵突泉', intro: '向西前往趵突泉池北岸', story: '守住泉池，击退冲锋机。' },
+  { x: 103, z: -575, n: '芙蓉街', intro: '过护城河，沿芙蓉街向北', story: '小心巷口的远程火力。' },
+  { x: 879, z: -1494, n: '大明湖', intro: '前往超然楼南侧湖岸', story: '摧毁湖魇，恢复全城照明。' },
 ]
 const course = [
-  [14, -6],
-  [-182, -6],
-  [-183, -120],
-  [-181, -304],
-  [-180, -481],
-  [64, -480],
-  [302, -477],
-  [298, -238],
-  [298, 0],
-  [118, 4],
-  [42, 4],
+  [10, 113],
+  [-762, 227],
+  [-1381, -126],
+  [-1190, -890],
+  [-1050, -1510],
+  [-510, -1200],
+  [195, -1190],
+  [1054, -1321],
+  [1558, -527],
+  [1427, 91],
+  [130, 95],
 ].map(([x, z], i) => ({ x, z, n: '计时门 ' + (i + 1) }))
 const getDist = (a, b) => hypot(a.x - b.x, a.z - b.z)
 const heading = (a, b) => atan2(b.x - a.x, a.z - b.z)
@@ -209,6 +209,7 @@ function bindInputs() {
     el.onlostpointercapture = () => (keys[k] = false)
   }
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyM' && activePanel === 'map' && !e.repeat) return dismiss()
     if (e.code === 'Escape') {
       if (!e.repeat) {
         if (activePanel) dismiss()
@@ -226,7 +227,8 @@ function bindInputs() {
       return
     }
     if (e.code === 'KeyC' && !e.repeat) closeView = !closeView
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
+      e.preventDefault()
     setkey(e.code)
   })
   window.addEventListener('keyup', (e) => (keys[e.code] = false))
@@ -293,7 +295,11 @@ function board() {
 }
 function motion(dt) {
   if (pressed.KeyF) board()
-  let a = clamp(joy.x + +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0), -1, 1)
+  let a = clamp(
+    joy.x + +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0),
+    -1,
+    1,
+  )
   let w = clamp(-joy.y + +(keys.KeyW || keys.ArrowUp || 0) - (keys.KeyS || keys.ArrowDown || 0), -1, 1)
   if (driving) {
     if (keys.KeyJ || pressed.KeyJ) w = 1
@@ -314,7 +320,7 @@ function motion(dt) {
       dz = dt * (-cos(car.yaw) * car.v + sin(car.yaw) * car.slide)
     let clear = translate(car, dx, dz, 1.36)
     for (let o of traffic)
-      if (getDist(o, car) < 3.25 && getDist(o, car) < hypot(o.x - x, o.z - z)) {
+      if (o.obj.visible && getDist(o, car) < 3.25 && getDist(o, car) < hypot(o.x - x, o.z - z)) {
         clear = false
         car.x = x
         car.z = z
@@ -406,15 +412,7 @@ function cameraTick(dt) {
   for (let i = 0.42; i < dist; i += 0.36) {
     let x = X - i * sin(aim),
       z = Z + i * cos(aim)
-    if (
-      blocks.some(
-        (b) =>
-          b.a > 1 &&
-          b.h > 1.6 + hero.h + i * tilt &&
-          abs(b.x - x) < b.a + 0.13 &&
-          abs(b.z - z) < b.b + 0.13,
-      )
-    ) {
+    if (solidAt(x, z, 0.13, 1.6 + hero.h + i * tilt, true)) {
       dist = max(0.52, i - 0.31)
       break
     }
@@ -438,97 +436,6 @@ function cameraTick(dt) {
   cam.updateProjectionMatrix()
   cam.updateMatrixWorld()
 }
-function livingCity() {
-  let pool = [0xf6fcff, 0x253244, 0x99a5b7, 0x142233, 0xa4614a, 0x33828b].map(commuter)
-  for (let o of pool) actors.remove(o)
-  for (let i = 0; i < 48; i++) {
-    let obj = pool[i % pool.length].clone(),
-      along = i % 2 === 0,
-      axis = along
-        ? [0, -120, 120, 240, -240, 360][floor(i / 2) % 6]
-        : [-420, -300, -180, -60, 60, 180, 300, 420][floor(i / 2) % 8],
-      dir = i % 4 < 2 ? -1 : 1
-    let at = i === 0 ? -64 : i === 2 ? -127 : i === 4 ? 91 : rnd() * 870 - 435
-    if (i < 7 && along) axis = 0
-    if (i === 2) at = -17
-    if (i === 0) at = -28
-    actors.add(obj)
-    traffic.push({
-      obj,
-      x: 0,
-      z: 0,
-      at,
-      axis,
-      dir,
-      along,
-      speed: 7 + rnd() * 8,
-      lane: i % 3 ? 2.25 : 6.32,
-    })
-  }
-  for (let i = 0; i < 34; i++) {
-    let obj = walker(i)
-    walkers.push({
-      obj,
-      x: 0,
-      z: 0,
-      dir: i % 2 ? 1 : -1,
-      t: rnd() * 6,
-      road: [0, -120, -240, 120, 0, 0][i % 6],
-      side: i % 3 ? 1 : -1,
-      offset: 10 + rnd() * 3,
-    })
-  }
-}
-function lifeTick(dt) {
-  for (let o of traffic) {
-    let next = o.at + dt * o.dir * o.speed,
-      end = o.along ? 540 : 470
-    if (!o.along && abs(o.axis) < 290 && o.axis !== -180) {
-      if (next < -245) next = o.dir < 0 ? 456 : -244
-      else if (next > 465) next = -244
-    }
-    if (abs(next) > end) next = -end * o.dir
-    let x = o.along ? next : o.axis - o.lane * o.dir,
-      z = o.along ? o.axis + o.lane * o.dir : next
-    if (
-      traffic.some(
-        (p) =>
-          p !== o &&
-          p.along === o.along &&
-          p.axis === o.axis &&
-          p.dir === o.dir &&
-          p.lane === o.lane &&
-          (p.at - o.at) * o.dir > 0 &&
-          (p.at - o.at) * o.dir < 6,
-      )
-    )
-      continue
-    if (
-      (hypot(x - car.x, z - car.z) < 4.62 && hypot(x - car.x, z - car.z) < getDist(car, o)) ||
-      (!driving && hypot(x - px, z - pz) < 3 && hypot(x - px, z - pz) < getDist(hero, o))
-    )
-      continue
-    o.at = next
-    o.x = x
-    o.z = z
-    o.obj.visible = hypot(px - x, pz - z) < 190
-    o.obj.position.set(x, 0, z)
-    o.obj.rotation.y = o.along ? -PI * 0.5 * o.dir : o.dir > 0 ? PI : 0
-  }
-  for (let [i, w] of walkers.entries()) {
-    w.t += dt * 4.46
-    let a = ((i * 34 + time * w.dir * 1.32 + 520) % 1020) - 510
-    w.x = a
-    w.z = w.road + w.offset * w.side
-    w.obj.visible = hypot(px - w.x, pz - w.z) < 92
-    if (!w.obj.visible) continue
-    w.obj.position.set(w.x, 0.032 + abs(sin(w.t)) * 0.029, w.z)
-    w.obj.rotation.y = -PI * 0.5 * w.dir
-    w.obj.children[1].rotation.x = sin(w.t) * 0.42
-    w.obj.children[2].rotation.x = -sin(w.t) * 0.42
-  }
-}
-
 let ringGeo = new T.RingGeometry(0.963, 1, 64).rotateX(-PI / 2),
   tinySphere = new T.SphereGeometry(1, 10, 8),
   beamGeo = new T.CylinderGeometry(1, 1, 1, 7),
@@ -582,7 +489,7 @@ function spawnWave() {
       z = zone.z + cos(angle) * 5.6
     if (!clearAt(x, z, 0.4, 1.4)) {
       x = zone.x
-      z = zone.z + 6
+      z = zone.z
     }
     g.position.set(x, 1.4, z)
     actors.add(g)
@@ -772,7 +679,7 @@ function raceStartNow() {
   raceStart = 0
   mark = null
   cleanup()
-  parkCar(40, -6.4, -PI / 2)
+  parkCar(85, 101, -1.72)
   say('穿过第一道金色光圈后开始计时')
 }
 function parkCar(x, z, yaw) {
@@ -803,8 +710,8 @@ function missions(dt) {
     fx('triangle', 435, 865, 0.18)
     if (race === course.length) {
       let t = time - raceStart,
-        record = read('raceBest', 99999)
-      if (t < record) save('raceBest', t)
+        record = read('lake4Best', 99999)
+      if (t < record) save('lake4Best', t)
       race = -1
       say((t < record ? '新纪录　' : '完赛　') + fmt(t) + '　最佳 ' + fmt(min(t, record)), 6)
     }
@@ -872,161 +779,6 @@ function loop(now) {
   if (running) requestAnimationFrame(loop)
 }
 
-const nodes = []
-for (let x of roadX) for (let z of roadZ) if (!lake(x, z)) nodes.push({ x, z, near: [] })
-for (let a of nodes)
-  for (let b of nodes)
-    if (getDist(a, b) === 120 && !lake((a.x + b.x) / 2, (a.z + b.z) / 2)) a.near.push(b)
-function route(dest) {
-  if (!dest) return []
-  if (getDist(hero, dest) < 45) return [hero, dest]
-  let start = nodes.reduce((a, b) =>
-    getDist(hero, a) + getDist(a, dest) * 0.41 < getDist(hero, b) + getDist(b, dest) * 0.41 ? a : b,
-  )
-  let end = nodes.reduce((a, b) => (getDist(dest, a) < getDist(dest, b) ? a : b))
-  let queue = [start],
-    prev = new Map([[start, null]])
-  for (let a of queue) {
-    if (a === end) break
-    for (let b of a.near)
-      if (!prev.has(b)) {
-        prev.set(b, a)
-        queue.push(b)
-      }
-  }
-  let list = [dest]
-  for (let q = end; q; q = prev.get(q)) list.unshift(q)
-  if (list.length > 1) {
-    let [a, b] = list
-    if (a.z === b.z && abs(hero.z - a.z) < 22 && abs(hero.x - b.x) < 120) list.shift()
-    else if (a.x === b.x && abs(hero.x - a.x) < 22 && abs(hero.z - b.z) < 120) list.shift()
-  }
-  list.unshift(hero)
-  return list
-}
-function drawRoads(canvas, full = false) {
-  let c = canvas.getContext('2d'),
-    w = canvas.width,
-    s = full ? w / 1180 : w / (driving ? 330 : 170),
-    r = full ? 0 : aim
-  c.setTransform(1, 0, 0, 1, 0, 0)
-  c.fillStyle = '#101c29'
-  c.fillRect(0, 0, w, w)
-  c.translate(w / 2, w / 2)
-  c.rotate(-r)
-  c.scale(s, s)
-  if (!full) c.translate(-px, -pz)
-  function path(arr, col, n) {
-    c.strokeStyle = col
-    c.lineWidth = n / s
-    c.lineCap = 'round'
-    c.lineJoin = 'round'
-    c.beginPath()
-    for (let p of arr) c.lineTo(p.x, p.z)
-    c.stroke()
-  }
-  c.fillStyle = '#293947'
-  c.fillRect(-550, -490, 1100, 980)
-  c.fillStyle = '#1b5f78'
-  c.fillRect(-286, -466, 572, 212)
-  c.fillRect(-550, -96, 1100, 18)
-  c.fillStyle = '#416156'
-  for (let x of [0, -120, 240]) c.fillRect(x - 48, -73, 96, 58)
-  c.fillStyle = '#344351'
-  for (let b of buildings) c.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d)
-  c.fillStyle = '#798794'
-  for (let x of roadX)
-    c.fillRect(
-      x - 7,
-      abs(x) < 286 && x !== -180 ? -250 : -483,
-      14,
-      abs(x) < 286 && x !== -180 ? 730 : 965,
-    )
-  for (let z of roadZ) {
-    if (z === -360) {
-      c.fillRect(-544, z - 7, 256, 14)
-      c.fillRect(288, z - 7, 256, 14)
-    } else c.fillRect(-545, z - 7, 1090, 14)
-  }
-  let road = started ? [hero, ...(target ? [target] : [])] : route(target)
-  if (road.length) {
-    path(road, '#4f3924', full ? 8 : 11)
-    path(road, '#ffc85d', full ? 4 : 7)
-  }
-  let dot = (x, z, r, col) => {
-    c.fillStyle = col
-    c.beginPath()
-    c.arc(x, z, r / s, 0, TAU)
-    c.fill()
-  }
-  for (let o of enemies) dot(o.x, o.z, 7, '#ff4933')
-  if (mode === 'drive' && race < 0)
-    for (let [i, v] of crystals.entries())
-      if (!collected.includes(i)) dot(v.x, v.z, full ? 8 : 6, '#65ffef')
-  if (!driving) dot(car.x, car.z, full ? 8 : 11, '#ff4431')
-  if (target) {
-    dot(target.x, target.z, 12, '#ffb849')
-    dot(target.x, target.z, 6, '#181d27')
-  }
-  if (full) {
-    c.font = 'bold 23px sans-serif'
-    c.textAlign = 'center'
-    for (let a of [...zones, { x: 240, z: -20, n: '解放阁' }]) {
-      c.fillStyle = '#0b1622dc'
-      c.fillRect(a.x - 54, a.z - 54, 108, 39)
-      c.fillStyle = '#fff7e3'
-      c.fillText(a.n, a.x, a.z - 26)
-    }
-    c.font = 'bold 19px sans-serif'
-    c.fillStyle = '#81d9ef'
-    c.fillText('大　明　湖', 0, -360)
-    c.fillText('护　城　河', -340, -79)
-    c.fillStyle = '#f6cc70'
-    c.fillText('北 ↑', 0, -539)
-  }
-  c.save()
-  c.translate(px, pz)
-  c.rotate(aim)
-  c.scale(1 / s, 1 / s)
-  c.fillStyle = '#fff'
-  c.strokeStyle = '#0a1017'
-  c.lineWidth = 3
-  c.beginPath()
-  c.moveTo(0, -22)
-  c.lineTo(15, 15)
-  c.lineTo(0, 8)
-  c.lineTo(-15, 15)
-  c.closePath()
-  c.fill()
-  c.stroke()
-  c.restore()
-  if (!full) {
-    c.setTransform(1, 0, 0, 1, 0, 0)
-    c.font = 'bold 26px Arial'
-    c.textAlign = 'center'
-    c.fillStyle = '#fff'
-    c.fillText('N', w / 2 - 151 * sin(r), w / 2 - 151 * cos(r) + 9)
-  }
-}
-function roadName() {
-  let a = zones.find((q) => getDist(hero, q) < 48)
-  if (a) return a.n
-  if (pz < -244 && abs(px) < 300) return '大明湖畔'
-  if (abs(pz + 87) < 13) return '护城河'
-  if (abs(px - 240) < 60 && abs(pz + 40) < 58) return '解放阁'
-  let i = clamp(round((pz + 480) / 120), 0, 8)
-  return [
-    '明湖北路',
-    '湖滨路',
-    '大明湖路',
-    '泉城路',
-    '泺源大街',
-    '文化西路',
-    '经十路',
-    '经十一路',
-    '千佛山路',
-  ][i]
-}
 function ui() {
   let d = target ? round(getDist(hero, target)) : 0,
     story = mode === 'story',
@@ -1036,7 +788,7 @@ function ui() {
   $('hud').style.boxShadow = impact > 0 ? 'inset 0 0 100px rgba(238,32,12,' + impact + ')' : ''
   $('km').textContent = round(abs(car.v) * 3.6)
   $('rpm').style.width = car.nos + '%'
-  $('goal').textContent = story ? zone?.n || '巡夜完成' : race >= 0 ? '环湖计时赛' : '自由驾驶'
+  $('goal').textContent = story ? zone?.n || '巡夜完成' : race >= 0 ? '明湖计时赛' : '自由驾驶'
   $('step').textContent = story
     ? '0' + min(stage + 1, 4) + ' / 04'
     : race >= 0
@@ -1067,7 +819,12 @@ function ui() {
       : mark
         ? '前往地图标记处'
         : '打开地图导航或参加计时赛'
-  $('road').textContent = roadName()
+  if (driving && !started && target && race < 0) {
+    const path = route(target)
+    if (path.walk !== undefined && getDist(path[path.walk], hero) < 22)
+      $('task').textContent = '前方为步行路段，停车后下车'
+  }
+  $('road').textContent = hypot(px, pz) > 1950 ? '临近 2 公里边界' : roadName()
   if (!driving) {
     $('use').hidden = getDist(hero, car) > 4.6 || started
     $('pulse').textContent = blast > 0 ? blast.toFixed(1) : '震泉'
@@ -1097,6 +854,7 @@ function hideUI() {
   if (engineAmp) engineAmp.gain.value = 0
 }
 function showPanel(name, title, body, buttons, close = true, wide = false) {
+  if (activePanel === 'map') clearPanel()
   hideUI()
   activePanel = name
   let panel = $('panel')
@@ -1120,6 +878,16 @@ function showPanel(name, title, body, buttons, close = true, wide = false) {
   panel.scrollTop = 0
 }
 function clearPanel() {
+  if (activePanel === 'map') {
+    // Release the large, north-up sheet while playing.
+    const canvas = $('atlas')
+    if (canvas) canvas.width = canvas.height = 1
+    if (atlasImage) {
+      atlasImage.onload = atlasImage.onerror = null
+      atlasImage = null
+    }
+    $('panel').replaceChildren()
+  }
   $('veil').hidden = true
   activePanel = ''
 }
@@ -1158,86 +926,6 @@ function pauseMenu() {
       ['返回主菜单', home],
     ],
   )
-}
-function recall() {
-  if (started) {
-    resume()
-    say('战斗中暂时无法召回车辆')
-    return
-  }
-  let list = []
-  for (let x of roadX) list.push({ x: x + 4, z: clamp(hero.z, -480, 480), a: 0 })
-  for (let z of roadZ) list.push({ x: clamp(hero.x, -540, 540), z: z - 4, a: -PI / 2 })
-  let p = list.filter((o) => clearAt(o.x, o.z, 2)).sort((a, b) => getDist(hero, a) - getDist(hero, b))[0]
-  if (!p) return resume()
-  if (driving) parkCar(p.x, p.z, p.a)
-  else {
-    if (getDist(p, hero) < 3.5) {
-      if (p.a === 0) p.z += 4
-      else p.x += 4
-    }
-    Object.assign(car, { x: p.x, z: p.z, yaw: p.a, v: 0, slide: 0 })
-  }
-  resume()
-  say('车辆已停靠在最近的道路上')
-}
-function chart() {
-  let choices = [['返回游戏', resume, 'gold']]
-  if (mode === 'drive')
-    choices.push([
-      race < 0 ? '开始环湖计时赛' : '结束计时赛',
-      () => {
-        resume()
-        if (race < 0) raceStartNow()
-        else race = -1
-      },
-    ])
-  if (mark)
-    choices.push([
-      '取消导航',
-      () => {
-        mark = null
-        resume()
-      },
-    ])
-  if (!started) choices.push(['召回车辆', recall])
-  showPanel(
-    'map',
-    '济南 · 城区地图',
-    '<canvas id="atlas" width="900" height="900"></canvas><p>' +
-      (started
-        ? '清除巡检机后可设置导航。'
-        : race >= 0
-          ? '跟随金色路线，穿过全部计时门。'
-          : '点地图导航 · 红点为车辆，金线为建议路线。') +
-      (mode === 'drive' && race < 0
-        ? '<br>青点为泉石 ' +
-          collected.length +
-          ' / 8 · 集齐解锁碧泉青车漆' +
-          (read('raceBest', 0) ? ' · 计时最佳 ' + fmt(read('raceBest')) : '')
-        : '') +
-      '</p>',
-    choices,
-  )
-  let map = $('atlas')
-  drawRoads(map, true)
-  map.onclick = (e) => {
-    if (started || race >= 0) return
-    let b = map.getBoundingClientRect(),
-      x = ((e.clientX - b.left) / b.width - 0.5) * 1180,
-      z = ((e.clientY - b.top) / b.height - 0.5) * 1180
-    x = clamp(x, -540, 540)
-    z = clamp(z, -480, 480)
-    let q =
-      (mode === 'drive'
-        ? crystals.find((p, i) => !collected.includes(i) && hypot(x - p.x, z - p.z) < 23)
-        : null) || zones.find((p) => hypot(x - p.x, z - p.z) < 49)
-    mark = q || { x, z }
-    if (!clearAt(mark.x, mark.z))
-      mark = nodes.reduce((a, b) => (getDist(mark, a) < getDist(mark, b) ? a : b))
-    resume()
-    say('导航已开启')
-  }
 }
 function settings() {
   let html =
@@ -1281,7 +969,7 @@ function guide() {
   showPanel(
     'how',
     '操作指南',
-    '<p><b>夜巡任务</b><br>沿金色路线抵达据点，停车下车，清除两波巡检机。四处据点依次解锁。每次强化后自动保存进度。</p><p><b>手机</b><br>左摇杆移动或转向，右手拖动画面转动镜头。靠近红车可上车。按住刹车可倒车。战斗时长按连击自动锁敌，飞跃增伤，震泉清除附近飞弹。</p><p><b>键盘与鼠标</b><br>WASD 移动或驾驶 · 拖动转动镜头 · F 上下车 · M 地图 · C 远近镜头 · Esc 暂停<br>步行　Shift 跑步 · J 连击 · Q 换目标 · I 飞跃 · K 冲刺 · 空格震泉<br>驾驶　S 刹车或倒车 · K 氮气 · 空格漂移</p><p>自由驾驶模式下打开地图可参加环湖计时赛，也可以收集青色泉石，解锁新车漆。地图为济南老城的压缩创作，部分道路及地标经过改编。</p>',
+    '<p><b>夜巡任务</b><br>沿金色路线抵达据点，停车下车，清除两波巡检机。四处据点依次解锁。每次强化后自动保存进度。</p><p><b>手机</b><br>左摇杆移动或转向，右手拖动画面转动镜头。靠近红车可上车。按住刹车可倒车。战斗时长按连击自动锁敌，飞跃增伤，震泉清除附近飞弹。</p><p><b>键盘与鼠标</b><br>WASD 移动或驾驶 · 拖动转动镜头 · F 上下车 · M 地图 · C 远近镜头 · Esc 暂停<br>步行　Shift 跑步 · J 连击 · Q 换目标 · I 飞跃 · K 冲刺 · 空格震泉<br>驾驶　S 刹车或倒车 · K 氮气 · 空格漂移</p><p>自由驾驶模式下打开地图可参加明湖计时赛，也可以收集青色泉石，解锁新车漆。地图以泉城广场为圆心，可探索半径 2 公里。红实线是城区边界，虚线距圆心 1 公里。街道和水系按平面图还原，楼高、外观和立交层次经过游戏化处理。</p>',
     [['知道了', dismiss, 'gold']],
   )
 }
@@ -1291,7 +979,7 @@ function galleryPage(i = 0) {
     '实机画面　0' + (i + 1) + ' / 04',
     '<img alt="游戏内截图" src="scene' +
       i +
-      '.webp"><div class="row"><button id="prev" class="glass">上一张</button><button id="next" class="glass">下一张</button></div>',
+      '.webp?v=40"><div class="row"><button id="prev" class="glass">上一张</button><button id="next" class="glass">下一张</button></div>',
     [],
     true,
     true,
@@ -1343,7 +1031,7 @@ function lose() {
           invul = 2
           leap = dodge = blast = 0
           hero.x = zones[stage].x
-          hero.z = zones[stage].z + 9
+          hero.z = zones[stage].z
           resume()
         },
         'gold',
@@ -1393,14 +1081,12 @@ async function begin(kind) {
       if (!gl) throw Error('noGL')
       gl.getExtension('WEBGL_lose_context')?.loseContext()
       status(11, '加载天光与街景材质')
-      await loadTextures()
+      await Promise.all([loadTextures(), loadCity()])
+      status(35, '铺设道路、桥梁和水系')
+      await tick()
+      await prepareTerrain()
       setupRender()
-      for (let x = -480; x <= 480; x += 120) {
-        for (let z = -420; z <= 420; z += 120) block(x, z)
-        status(24 + round((x + 480) / 24), '构建老城街区与湖岸')
-        await tick()
-      }
-      backdrop()
+      await buildJinan()
       hero = runner()
       car = coupe()
       for (let n = 0; n < 4; n++) {
@@ -1454,19 +1140,19 @@ async function begin(kind) {
     hp = hpmax
     driving = kind === 'drive'
     if (stage) {
-      let p = zones[stage - 1]
-      parkCar(p.x, stage === 3 ? -120 : -5, -PI / 2)
+      let p = zones[stage - 1],
+        v = nearbyStreet(p)
+      parkCar(v.x, v.z, v.yaw)
       hero.x = p.x
-      hero.z = p.z + 3
-      aim = heading(hero, zones[stage])
+      hero.z = p.z
+      hero.yaw = aim = heading(hero, zones[stage])
+    } else if (driving) {
+      parkCar(85, 101, -1.72)
     } else {
-      parkCar(41, -6.48, -PI / 2)
-      if (!driving) {
-        hero.x = 42
-        hero.z = -4.47
-        aim = -1.375
-        hero.yaw = aim
-      }
+      parkCar(41, 9.3, -1.36)
+      hero.x = 42
+      hero.z = 12
+      hero.yaw = aim = -1.36
     }
     hero.root.visible = !driving
     hero.stride = 0
@@ -1484,7 +1170,7 @@ async function begin(kind) {
     $('home').hidden = true
     $('loading').hidden = true
     window.ready = true
-    if (driving) say('打开地图，可参加环湖计时赛', 1.9)
+    if (driving) say('打开地图，可参加明湖计时赛', 1.9)
     resume()
   } catch (e) {
     $('loading').hidden = true
@@ -1499,6 +1185,7 @@ async function begin(kind) {
           : '请检查网络后刷新重试。') +
         '</p><a href="classic.html" class="gold">进入经典版</a>',
       [
+        ['查看城区地图', chart],
         ['查看实机画面', () => galleryPage()],
         ['重新载入', () => location.reload()],
       ],
@@ -1535,16 +1222,16 @@ $('how').onclick = guide
 $('gallery').onclick = () => galleryPage()
 
 const crystals = [
-  [4, -8, '广场南侧'],
-  [-153, -6, '趵突泉畔'],
-  [224, -9, '解放阁前'],
-  [-179, -352, '湖心桥'],
-  [126, -245, '超然楼'],
-  [61, -144, '芙蓉街口'],
-  [-401, 117, '西城街区'],
-  [300, 274, '经十路口'],
+  [-128, 132, '广场南侧'],
+  [-592, 57, '趵突泉畔'],
+  [1044, -182, '解放阁前'],
+  [229, -1092, '百花洲'],
+  [881, -1494, '超然楼'],
+  [115, -383, '芙蓉街口'],
+  [-1291, -192, '绿地普利中心'],
+  [220, 1425, '经十路口'],
 ].map(([x, z, n]) => ({ x, z, n }))
-let collected = read('found', []),
+let collected = read('found4', read('found', [])),
   finishColor = read('paint', 0)
 const paints = [0xde2021, 0xeceff2, 0x124687, 0xffc135, 0x02d5c2]
 function prepareCollectibles() {
@@ -1597,7 +1284,7 @@ function updateCollectibles() {
     if (d < 3.7) {
       o.model.visible = false
       collected.push(i)
-      save('found', collected)
+      save('found4', collected)
       fx('triangle', 452, 1040, 0.26)
       flash(o.x, 0.16, o.z, 4, 0x52ffea, 0.44)
       if (collected.length === crystals.length) {
@@ -1617,3 +1304,6 @@ const scenePreference = new URLSearchParams(location.search).get('weather')
 if (scenePreference === 'rain') storm = true
 if (scenePreference === 'dusk') storm = false
 if (location.hash === '#gallery') galleryPage()
+
+$('previewMap').onclick = chart
+if (location.hash === '#map') chart()

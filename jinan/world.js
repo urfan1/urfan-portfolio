@@ -37,10 +37,7 @@ const scene = new T.Scene(),
 const tex = {},
   uni = {},
   blocks = [],
-  districts = [],
-  buildings = [],
-  roadX = Array.from({ length: 10 }, (_, i) => i * 120 - 540),
-  roadZ = Array.from({ length: 9 }, (_, i) => i * 120 - 480)
+  districts = []
 let renderer,
   rt,
   ground,
@@ -53,7 +50,7 @@ let renderer,
   sky,
   px = 0,
   pz = 0
-const sz = 1240,
+const sz = 4300,
   ao = document.createElement('canvas')
 ao.width = ao.height = 2048
 const pen = ao.getContext('2d')
@@ -217,7 +214,8 @@ void main(){
 const roadFrag =
   common +
   `
-uniform sampler2D grain,mirrorMap,occlusion;
+uniform sampler2D grain,mirrorMap,occlusion,terrain,streetDetail;
+uniform vec2 stamp;
 uniform vec2 dimensions,feet,carXZ;uniform float carRot,waterTime,hasMirror;
 varying vec3 p;
 float band(float d,float w,float aa){return 1.-smoothstep(w-aa,w+aa,d);}
@@ -225,56 +223,54 @@ float noise(vec2 t){return texture2D(grain,t/256.).r;}
 void main(){
  vec2 a=p.xz;vec3 ray=p-cameraPosition;float dst=length(ray);vec3 dir=ray/dst;
  float aa=clamp(dst*.00085,.009,.25);
- vec2 axis=abs(mod(a+vec2(0.,60.),120.)-60.);
- bool lake=abs(a.x)<286. && abs(a.y+360.)<106.;
- if(lake){axis.y=55.;if(abs(a.x+180.)>18.)axis.x=55.;}
- float crossd=max(axis.x,axis.y),d=min(axis.x,axis.y);
- float l=axis.x<axis.y?a.y:a.x;
- bool water=(lake||abs(a.y+87.)<9.)&&d>10.;
+ vec2 rel=a-stamp;
+ vec3 land=texture2D(terrain,vec2(a.x,-a.y)/4300.+.5).rgb;
+ if(max(abs(rel.x),abs(rel.y))<127.)land=texture2D(streetDetail,vec2(rel.x,-rel.y)/256.+.5).rgb;
+ bool water=land.b>.5 && land.r<.5;
+ bool grass=land.g>.5 && land.r<.5 && !water;
  float sp=noise(a*.2)*.45+noise(a*.83)*.32+noise(a*3.)*.15+noise(a*9.)*.08;
  vec3 grit=texture2D(grain,a*.155).rgb;
  float wet=smoothstep(.41,.66,sp);
  vec2 ripple=(grit.xy-.5)*.013+(texture2D(grain,a*.018).yz-.5)*.036;
  vec3 base=vec3(.093,.116,.152)*(1.+(grit.r-.5)*.58+(sp-.5)*.76);
- if(length((a-vec2(-114.,-44.))/vec2(14.,8.))<1.)water=true;
  if(water){
  vec2 uv=a*.018+vec2(waterTime*.012,0.);
  vec2 waves=texture2D(grain,uv*vec2(.32,1.9)).rg-.5;
  base=vec3(.024,.16,.20);
  ripple=waves*.065+(texture2D(grain,a*.08+waterTime*.01).gb-.5)*.035;wet=.94;
- }else if(d<9.){
- float white=band(abs(d-8.55),.09,aa);
- if(crossd>12.6){
- white+=band(abs(d-4.4),.085,aa)*band(abs(mod(l+4.,8.)-4.),1.95,aa);
- white+=band(abs(crossd-13.),.19,aa);
- float stripe=band(abs(d-.17),.075,aa);
- base=mix(base,vec3(.88,.52,.11),stripe*(.74+.23*grit.x));
- }else if(crossd>9.65){white+=band(abs(mod(d+.47,.94)-.47),.265,aa);}
- base=mix(base,vec3(.70,.72,.73),min(1.,white)*(.76+.23*grit.g));
- base*=.86+.14*smoothstep(.28,.5,abs(mod(d+2.2,4.35)-2.17)-.75);
+ }else if(grass){
+ base=vec3(.11,.209,.132)*(.52+sp*.56+grit.r*.44);
+ wet=0.;
+ }else if(land.r>.5){
+ base=mix(base,mix(vec3(.94,.59,.16),vec3(.77,.8,.82),land.b),land.g*(.73+.24*grit.y));
  }else{
  vec2 uv=abs(fract(a/vec2(1.45,.8))-.5);
  float joints=smoothstep(.44,.50,max(uv.x,uv.y));
  base=vec3(.25,.27,.31)*(.88+grit.b*.21-joints*.22);
- if(d<9.27)base=vec3(.50,.51,.53);
- if(abs(a.y+87.)<10.||lake)base*=.52;
  wet*=.7;
  }
  vec2 m=gl_FragCoord.xy/dimensions; m.y=1.-m.y;
  m+=ripple*vec2(.48,2.)*(1.-.62*wet)*min(1.,dst*.22);
  vec3 reflection=texture2D(mirrorMap,clamp(m,.001,.999)).rgb;
  if(hasMirror<.5)reflection=atmosphere(vec3(dir.x,-dir.y,dir.z))*.55;
- float amount=(.15+.46*wet)*(.36+.64*pow(1.-abs(dir.y),2.));
- if(water)amount=.75;
+ float amount=(.115+.4*wet)*(.36+.64*pow(1.-abs(dir.y),2.));
+ if(water)amount=.75;else if(grass)amount=.036;
  vec3 result=mix(base,reflection,amount);
  if(night>.5){
- float w=length(vec2(d-7.7,mod(l+17.,34.)-17.));
- float spot=exp(-w*.26);
- result=mix(base*vec3(.28,.37,.56),reflection,.44+.32*wet)+vec3(.43,.24,.084)*spot*(.68+grit.x*.57);
+ float spot=pow(smoothstep(.39,.84,sp),3.)*land.r;
+ result=mix(base*vec3(.28,.37,.56),reflection,.36+.33*wet)+vec3(.43,.24,.084)*spot*(.68+grit.x*.57);
  }
+ if(land.r>.54){
+ float lines=land.g;
+ vec3 stripe=mix(vec3(.99,.62,.18),vec3(.84,.9,.98),land.b);
+ result=mix(result,stripe*(.72+.21*grit.y),lines*mix(.24,.56,night));
+ }
+ if(grass&&night>.5)result=base*vec3(.25,.34,.47)+reflection*.065;
  float glow=(1.-night)*pow(max(dot(dir,normalize(vec3(-1.,-.09,0.))),0.),150.);
  result+=vec3(.32,.155,.055)*glow*(.48+grit.r*.52)*(.41+wet*.56);
- if(!water){float shade=texture2D(occlusion,vec2(a.x,-a.y)/1240.+.5).r;result*=.40+.6*shade;}
+ if(!water){float shade=texture2D(occlusion,vec2(a.x,-a.y)/4300.+.5).r;result*=.40+.6*shade;}
+ float radius=length(a);
+ result=mix(result,vec3(.93,.18,.10),smoothstep(1995.,1999.,radius)*.87);
  vec2 dif=a-carXZ;vec2 car=vec2(dot(dif,vec2(cos(carRot),sin(carRot))),dot(dif,vec2(-sin(carRot),cos(carRot))));
  result*=1.-.78*(1.-smoothstep(.72,1.4,length(car/vec2(1.,2.28))));
  result*=1.-.8*exp(-dot(a-feet,a-feet)*3.);
@@ -337,6 +333,9 @@ function setupRender() {
     grain: tex.grain,
     mirrorMap: rt.texture,
     occlusion: tex.ao,
+    terrain: tex.terrain,
+    streetDetail: tex.streetDetail,
+    stamp: new T.Vector2(10000, 10000),
     dimensions: new T.Vector2(),
     feet: new T.Vector2(),
     carXZ: new T.Vector2(),
@@ -367,7 +366,7 @@ function setupRender() {
   sky.renderOrder = 15
   ground = mesh(
     scene,
-    new T.PlaneGeometry(2500, 2500).rotateX(-PI / 2),
+    new T.PlaneGeometry(5600, 5600).rotateX(-PI / 2),
     mat(
       `varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       roadFrag,
@@ -399,6 +398,7 @@ function resize() {
   uni.hasMirror.value = quality > 0 ? 1 : 0
 }
 function renderFrame(dt) {
+  detailAround(px, pz)
   uni.night.value = storm ? 1 : 0
   rain.visible = storm
   rain.position.copy(cam.position)
@@ -652,241 +652,13 @@ function springs(m, x, z) {
     m.box(x + 9 * sin(a), 0, z + 7 * cos(a), 0.25, 0.43, 0.25, 0x97ecff, 10)
   }
 }
-function park(m, x, z) {
-  for (let i = 0; i < 16; i++) tree(m, x - 42 + 84 * rnd(), z - 4 - rnd() * 18, 0.78 + rnd() * 0.6, true)
-  for (let i = -3; i <= 3; i++) {
-    if (i === 0 || (x === 0 && i > 0)) continue
-    lamp(m, x + i * 13, z + 27, 1, true)
-    if (abs(i) > 1) tree(m, x + 13 * i + 3, z + 25, 1.18)
-  }
-  if (x === 0) {
-    springs(m, 0, -31)
-    for (let i of [-1, 1]) gate(m, i * 39, -60, 1, 7)
-  }
-  if (x === -120) {
-    gate(m, -138, -53, 2, 14)
-    pond(m, -114, -44, 14, 8)
-  }
-  if (x === 240) gate(m, 233, -47, 3, 18)
-}
-function pond(m, x, z, w, d) {
-  for (let k = 0; k < 36; k++) {
-    let a = (TAU * k) / 36,
-      b = a + TAU / 36,
-      A = [x + cos(a) * w, 0.04, z + sin(a) * d],
-      B = [x + cos(b) * w, 0.04, z + sin(b) * d]
-    m.box(A[0], 0, A[2], 1.7, rnd() * 0.5, 1.5, 0x786860)
-  }
-  obstacle(x, z, w * 1.58, d * 1.58, 0.6)
-  fountain()
-}
-function block(x, z) {
-  let m = new Batch(),
-    f = new Batch(),
-    alongRiver = z === -60,
-    old = z === -180 && abs(x) < 300,
-    plaza = alongRiver && [0, -120, 240].includes(x)
-  if (abs(x) < 300 && abs(z + 360) < 120) {
-    if (x === 120 && z === -300) {
-      gate(m, 122, -263, 7, 19)
-      m.box(122, -0.2, -263, 35, 0.32, 26, 0x66524a)
-    }
-    if (z === -300) {
-      for (let q = -9; q <= 9; q++) {
-        let X = x + q * 5
-        if (abs(X + 180) < 12) continue
-        m.box(X, 0, -254, 0.24, 1.12, 0.24, 0x958780)
-        m.box(X, 0.37, -254, 5, 0.063, 0.11, 0xb99874)
-        m.box(X, 0.93, -254, 5, 0.093, 0.14, 0xae9d93)
-        if (q % 3 === 0) {
-          m.box(X, 1, -254, 0.31, 0.22, 0.3, 0xffc777, 10)
-          streetGlow(X, 1.23, -254, 0.8)
-        }
-      }
-    }
-    for (let i = 0; i < 8; i++)
-      if (x !== 120 || abs(i - 4) > 2) tree(f, x - 44 + 13 * i, z === -300 ? -250 : -470, 1.27, true)
-    if (x === -120) for (let i = 0; i < 4; i++) lamp(f, -170, z - 45 + i * 30, -1)
-    m.build(x, z)
-    f.build(x, z, true)
-    return
-  }
-  if (plaza) park(m, x, -40)
-  else {
-    for (let i of [-1, 1])
-      for (let j of [-1, 1]) {
-        let w = 33 + 7 * rnd(),
-          d = alongRiver ? 22 : 30 + 10 * rnd(),
-          X = x + i * (45 - w / 2),
-          Z = z + j * (45 - d / 2)
-        if (alongRiver && j === -1) Z = -64
-        let kind = old ? 2 : 1 + floor(rnd() * 4),
-          h = old ? 7 + 4 * rnd() : 11 + floor(pow(rnd(), 2) * (z < -60 ? 13 : 21)) * 3.3
-        if (x === -240 && i === -1 && j === 1 && z === 60) {
-          h = 138
-          kind = 1
-        }
-        if (x === -120 && z === 60) h = max(10, h * 0.6)
-        if (old && i === 1 && j === -1) {
-          gate(m, X, Z, 2, 13)
-          continue
-        }
-        obstacle(X, Z, w, d, h)
-        buildings.push({ x: X, z: Z, w, d })
-        m.box(X, 0.025, Z, w, 4.4, d, 0x2a2830)
-        m.box(X, 4.42, Z, w, h - 4.42, d, 0xffffff, kind)
-        m.box(X, 4.2, Z, w + 0.9, 0.56, d + 0.9, 0x353544)
-        m.box(X, h - 0.35, Z, w + 0.22, 0.47, d + 0.22, 0x484453)
-        m.box(X, h, Z, w * 0.46, 2.5, d * 0.56, 0x43465a)
-        if (h > 37) {
-          for (let edge of [-1, 1])
-            m.box(X + edge * (w * 0.5 - 0.24), 3, Z + j * d * 0.5, 0.6, h - 3, 0.53, 0x454657)
-          m.box(X, h, Z, w + 0.28, 0.24, d + 0.28, kind === 1 ? 0x87dafa : 0xffac60, 10)
-        }
-        if (h > 100) {
-          for (let t = 0; t < 6; t++)
-            m.box(X, h + t * 3.2, Z, w * 0.96 - t * 3, 3.25, d * 0.96 - t * 2.5, 0xf1f3ff, 1)
-          m.box(X, h + 19, Z, 1, 14, 1, 0xf9be77, 10)
-        }
-        if (old) {
-          m.box(X, h, Z, w + 2.6, 0.7, d + 2.6, 0x273343)
-          m.box(X, h + 0.66, Z, w, 1.2, d, 0x393b47)
-        }
-        for (let side of [0, 1]) {
-          let L = side ? d : w,
-            n = round(L / 16),
-            point = (u, Y, b) =>
-              side ? [X + i * (w / 2 + b), Y, Z - i * u] : [X + j * u, Y, Z + j * (d / 2 + b)]
-          for (let a = 0; a < n; a++) {
-            let A = L * (a / n - 0.5),
-              B = L * ((a + 1) / n - 0.5),
-              id = old ? (a % 2 ? 8 : 5) : 5 + floor(rnd() * 4)
-            f.face(
-              point(A, 0.08, 0.04),
-              point(B, 0.08, 0.04),
-              point(B, 4.19, 0.04),
-              point(A, 4.19, 0.04),
-              0xffffff,
-              id,
-            )
-            let [u, , v] = point(A, 0, 0.11)
-            f.box(u, 0, v, 0.33, 4.4, 0.33, 0x241e25)
-            shade(
-              ...[
-                point((A + B) * 0.5, 0, 0)[0],
-                point((A + B) * 0.5, 0, 0)[2],
-                side ? 1 : L / n,
-                side ? L / n : 1,
-                0.5,
-                6,
-              ],
-            )
-          }
-        }
-      }
-  }
-  for (let side of [-1, 1])
-    for (let j = 0; j < 3; j++) {
-      let u = x - 34 + j * 34,
-        v = z - 34 + j * 34
-      if (!(alongRiver && side < 0)) {
-        if (!(plaza && (u === x || (x === 0 && u > 0)))) lamp(f, u, z + side * 49, side, true)
-        if (!plaza || side === -1) tree(f, u + 9, z + side * 48.8, 0.88 + rnd() * 0.42)
-      }
-      if ((!plaza || x !== 0 || side === -1) && (!alongRiver || v > -74)) {
-        lamp(f, x + side * 49, v, side)
-        tree(f, x + side * 48, v + 8, 0.94 + rnd() * 0.44)
-      }
-    }
-  if (alongRiver) {
-    for (let zz of [-77, -97]) {
-      m.box(x, 0, zz, 100, 0.68, 0.42, 0x73707b)
-      m.box(x, 0.68, zz, 100, 0.12, 0.43, 0xffad72, 10)
-      for (let i = -4; i <= 4; i++) tree(f, x + i * 11, zz + (zz < -80 ? -3 : 3), 0.83, true)
-    }
-    for (let j of [-1, 1]) m.box(x + j * 50, 0, -87, 0.38, 1.14, 20, 0x6d6e76)
-  }
-  extras(f, x, z)
-  for (let a of [-1, 1]) {
-    let Y = z + 47 * a,
-      P = x + 48 * a
-    f.box(P, 0, Y, 0.2, 6, 0.2, 0x343943)
-    f.box(P + a * 4.6, 5.7, Y, 9.6, 0.12, 0.18, 0x303640)
-    f.box(P + a * 7, 5.2, Y, 2.1, 0.71, 0.42, 0x192331)
-    for (let l = -1; l <= 1; l++)
-      f.box(
-        P + a * 7 + l * 0.59,
-        5.36,
-        Y,
-        0.34,
-        0.34,
-        0.54,
-        l === -a ? (x % 240 === 0 ? 0xff4331 : 0x55ffc5) : 0x202937,
-        10,
-      )
-    streetGlow(P + a * 7, 5.37, Y + 0.32, 0.57)
-    let n = z === 60 ? 0 : z === -300 ? 2 : floor(rnd() * 8)
-    let x1 = P + 1.15 * a,
-      x2 = P + 5.4 * a
-    f.face(
-      [x1, 4.66, Y],
-      [x2, 4.66, Y],
-      [x2, 5.7, Y],
-      [x1, 5.7, Y],
-      0xffffff,
-      11,
-      1,
-      0.121,
-      (7 - n) / 8 + 0.002,
-    )
-  }
-  m.build(x, z)
-  f.build(x, z, true)
-}
-function backdrop() {
-  let m = new Batch()
-  for (let i = 0; i < 190; i++) {
-    let a = i * 2.4,
-      r = 760 + 250 * rnd(),
-      x = sin(a) * r,
-      z = cos(a) * r,
-      w = 34 + 44 * rnd(),
-      h = 60 + pow(rnd(), 2) * 235
-    if (x < 0 && abs(z) < 105) h = 29
-    m.box(x, -2, z, w, h, w, 0xd8e2fa, 1 + floor(rnd() * 4))
-  }
-  for (let i = 0; i < 140; i++) {
-    let a = (TAU * i) / 140,
-      b = a + TAU / 140,
-      r = 1060
-    let height = (t) => 66 + 37 * sin(t * 7) + 23 * cos(t * 12) + 24 * sin(t * 33)
-    m.face(
-      [sin(a) * r, -80, cos(a) * r],
-      [sin(b) * r, -80, cos(b) * r],
-      [sin(b) * r, height(b), cos(b) * r],
-      [sin(a) * r, height(a), cos(a) * r],
-      0x274164,
-    )
-  }
-  m.build()
-  blocks.push(...furniture)
-  finishLighting()
-  tex.ao.needsUpdate = true
-}
-function lake(x, z) {
-  return abs(x) < 286 && abs(z + 360) < 106 && abs(x + 180) > 9
-}
-function wet(x, z) {
-  return lake(x, z) || (abs(z + 87) < 9 && abs(x - (round((x - 60) / 120) * 120 + 60)) > 9)
-}
-function clearAt(x, z, r = 0.4, y = 0) {
-  if (abs(x) > 549 - r || abs(z) > 489 - r || wet(x, z)) return false
-  for (let a of blocks) {
-    if (y < a.h && abs(a.x - x) < a.a + r && abs(a.z - z) < a.b + r) return false
-  }
-  return true
-}
 function translate(o, dx, dz, r = 0.4) {
+  // Avoid skipping narrow banks and posts on slow frames or under boost.
+  if (max(abs(dx), abs(dz)) > 1.1) {
+    const steps = Math.ceil(max(abs(dx), abs(dz)))
+    for (let i = 0; i < steps; i++) if (!translate(o, dx / steps, dz / steps, r)) return false
+    return true
+  }
   let ok = true
   if (clearAt(o.x + dx, o.z, r, o.h || 0)) o.x += dx
   else if (abs(dx) > 0.002) ok = false
@@ -988,49 +760,6 @@ function setupPost() {
   })
   mesh(finish, planeGeo, grade).scale.set(2, 2, 1)
 }
-function extras(m, x, z) {
-  for (let a of [-1, 1]) {
-    let v = z + 47 * a
-    if (z === -60 && a === 1 && [0, -120, 240].includes(x)) continue
-    if (z === -60 && a === -1) continue
-    if ((x / 120 + z / 60) % 2 === 0) {
-      let u = x + 4
-      obstacle(u, v + a * 0.65, 8.2, 1.9, 3.2)
-      m.box(u, 0.05, v, 8, 2.8, 0.18, 0x2b3a45)
-      m.box(u, 2.83, v + a, 8.35, 0.25, 2.6, 0x373a41)
-      m.box(u, 2.74, v + a * 2.28, 8, 0.13, 0.13, 0xfee5aa, 10)
-      m.box(u, 0.56, v + 0.68 * a, 6, 0.16, 0.49, 0x694b3f)
-      for (let p of [-1, 1]) m.box(u + p * 3.91, 0, v + 1.7 * a, 0.12, 2.88, 0.12, 0x586470)
-      let w = v + a * 0.11
-      m.face(
-        [u - 3.63 * a, 0.91, w],
-        [u + 3.63 * a, 0.91, w],
-        [u + 3.63 * a, 2.65, w],
-        [u - 3.63 * a, 2.65, w],
-        0xffffff,
-        11,
-        0.996,
-        0.122,
-        0.127,
-      )
-      shade(u, v, 8, 2, 0.71, 6)
-    }
-    for (let i = 0; i < 8; i++) {
-      let u = x - 43 + i * 2.3
-      m.box(u, 0, v + 2.9 * a, 0.155, 0.72, 0.155, 0x394051)
-      m.box(u, 0.57, v + 2.9 * a, 0.17, 0.048, 0.17, 0xffdc99, 10)
-    }
-    let b = x + 17
-    m.box(b, 0, v + 1.38 * a, 0.64, 1.04, 0.56, 0x232b34)
-    m.box(b, 1.01, v + 1.38 * a, 0.72, 0.06, 0.59, 0x898873)
-    for (let i = 0; i < 3; i++) {
-      let u = x - 7 - i * 2.3
-      m.box(u, 0, v + 0.86 * a, 0.94, 0.36, 0.94, 0x626778)
-      m.box(u, 0.35, v + 0.86 * a, 0.86, 0.37, 0.86, 0x345138)
-    }
-  }
-}
-
 function fountain() {
   const drops = []
   for (let i = 0; i < 2300; i++) {
@@ -1070,6 +799,6 @@ function fountain() {
  }`,
     }),
   )
-  m.position.set(-114, 0.085, -44)
+  m.position.set(-592.4, 0.085, 57.3)
   scene.add(m)
 }

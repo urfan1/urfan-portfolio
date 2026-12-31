@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#090e16" />
     <title>泉城夜行 · JINAN AFTER DARK</title>
     <link rel="preload" href="cover.webp" as="image" />
-    <link rel="stylesheet" href="night.css?v=31" />
+    <link rel="stylesheet" href="night.css?v=40" />
   </head>
   <body>
     <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
@@ -61,7 +61,7 @@
       <section id="intro">
         <div class="edition">JINAN <span>AFTER DARK</span></div>
         <h1><img src="title.svg" alt="泉城夜行" /></h1>
-        <div class="sub"><b></b>开放城区<span>/</span> 第三人称动作冒险</div>
+        <div class="sub"><b></b>泉城广场 · 直径 4 公里<span>/</span> 开放城区</div>
         <div class="choices">
           <button id="story" class="gold">
             <span id="playLabel">开始夜巡</span><svg><use href="#arrow" /></svg></button
@@ -72,13 +72,16 @@
         <div id="status"></div>
       </section>
       <footer>
+        <button id="previewMap">
+          <svg><use href="#mapic" /></svg>城区地图
+        </button>
         <button id="how">
           <svg><use href="#book" /></svg>操作指南</button
         ><button id="options">
           <svg><use href="#settings" /></svg>设置</button
         ><button id="gallery">
           <svg><use href="#photo" /></svg>实机画面</button
-        ><a href="classic.html">经典版 ↗</a><small>V 3.0</small>
+        ><a href="classic.html">经典版 ↗</a><small>V 4.0</small>
       </footer>
     </div>
     <div id="hud" hidden>
@@ -126,8 +129,10 @@
     </div>
     <div id="veil" hidden><article id="panel"></article></div>
     <script src="three.min.js"></script>
-    <script src="world.js?v=31"></script>
-    <script src="models.js?v=31"></script>
-    <script src="play.js?v=31"></script>
+    <script src="world.js?v=40"></script>
+    <script src="models.js?v=40"></script>
+    <script src="city.js?v=40"></script>
+    <script src="map.js?v=40"></script>
+    <script src="play.js?v=40"></script>
   </body>
 </html>
